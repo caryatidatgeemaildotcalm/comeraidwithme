@@ -8,7 +8,7 @@ Retain existing gear-planner files; this is an additive module.
 
 Difficulty ranks: visitors load boss-atlas/difficulty-ranks.json from the
 published site. In the preview, or via Edit ranking draft on the website,
-assign ranks using the dropdowns on boss resource pages. Export ranking list
+import an edited difficulty-ranks.json list; resource pages are read-only. Export ranking list
 downloads the complete difficulty-ranks.json. Replace the file of that name
 inside boss-atlas/ in your GitHub repository and commit/publish it. Visitors
 then see your shared ranks. Import ranking list loads an existing list as a
