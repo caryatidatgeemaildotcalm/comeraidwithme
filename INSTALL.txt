@@ -1,0 +1,134 @@
+BOSS ATLAS preview (for progression planner v34.1)
+
+Copy the boss-atlas folder into the same folder as index.html.
+On Windows open PowerShell in that folder and run:
+  powershell -ExecutionPolicy Bypass -File .\UPDATE-BOSS-ATLAS.ps1
+Alternatively, double-click the self-contained preview.html.
+Retain existing gear-planner files; this is an additive module.
+
+Difficulty ranks: visitors load boss-atlas/difficulty-ranks.json from the
+published site. In the preview, or via Edit ranking draft on the website,
+assign ranks using the dropdowns on boss resource pages. Export ranking list
+downloads the complete difficulty-ranks.json. Replace the file of that name
+inside boss-atlas/ in your GitHub repository and commit/publish it. Visitors
+then see your shared ranks. Import ranking list loads an existing list as a
+draft; it does not publish it. Drafts are stored locally, separately from
+published rankings. No database or credentials are needed for this static site.
+The same rank graphics and glow are used in the map and grid.
+
+Map tiles are loaded on demand from Explv's public OSRS map tile service.
+Locations are approximate surface access points; unknown locations are listed
+separately. A shared entrance can be expanded with its + button.
+Source: https://osrsmap.com/ and https://github.com/Explv/osrs_map_tiles
+Game art © Jagex; supplied sprites retained. Boss summaries, drop and pet
+coverage are preliminary, with links to Wiki for missing details. Interactive
+3D models and animation clips are not included; static image fallback is used.
+
+V41 UPDATE
+Back up your existing app and copy boss-atlas/ and gear-planner/ to the
+folder containing index.html (merge directories, replace the included modules). Keep the v34.1 engine, worker, requirements, optimizer and other
+dependencies. Run UPDATE-BOSS-ATLAS.ps1 only if the Atlas isn't installed.
+The standalone preview does not include the planner engine; Open in Gear
+Planner works in the integrated app. Missing combat statistics are labeled
+unavailable. Group encounters expose each boss separately.
+
+Shared leaderboards: With Python 3, run from the installed app directory:
+  python LEADERBOARD-SERVER.py --port 8765 --root . --db ../leaderboard.sqlite3
+Open http://127.0.0.1:8765/preview.html or /index.html. Shared data persists
+in SQLite; the same server must be used by all visitors. For a hosted site,
+deploy the API and static app behind an HTTPS reverse proxy with suitable
+rate limiting and moderation; the provided local server isn't production
+hardened. Static hosting alone uses local browser storage. PB submissions
+are self-reported, not verified by the game. Only the fastest time per
+case-insensitive display name per encounter is retained.
+
+Media: Mechanics now contain only written explanations. Strategy links lead to source material. The model viewer tries mapped external
+idle animation assets and uses a static render if the asset isn't verified
+or the provider fails. Not all pet/form model IDs are available. Map tiles
+are external and may predate new islands; three bosses have named location
+references but no verified map coordinates. Map pins are approximate.
+
+V42 UPDATE
+Replace boss-atlas/ with the included directory. The Giant Mole soundtrack
+must be placed at songs/11 - 8LACK 5H33P.flac relative to index.html (not
+inside boss-atlas/). The track is not included. The standalone preview can
+also select that file locally. Playback requires browser audio permission.
+Barrows now has a single encounter page with brother selection and live
+equipment odds. Multiple-choice practice is removed. The external model
+audit is included; verified model metadata does not guarantee a provider
+will be continuously accessible. Unavailable model animations fall back
+to static images. No live GitHub deployment was performed.
+
+V57 UPDATE
+Merge the included boss-atlas/ and gear-planner/ folders into your existing
+app folder containing index.html. In particular, replace the files under
+gear-planner/, NOT the modules in the repository root. Do not delete your
+existing DPS engine and dependencies. None is now always selectable in the
+Gear Planner raid dropdown, regardless of the header raid selection.
+Best Setup starts from an empty virtual loadout, uses Include & Exclude and
+account-owned gear, and spends no more than the budget (no resale credit).
+All upgrade searches evaluate complete melee, ranged and magic candidates;
+candidate generation is bounded, not an exhaustive global optimum.
+Boss mechanics now contain text only; resource back buttons are square arrows.
+
+V58 UPDATE
+Boss and raid resource pages now show a compact Requirements panel with
+direct unlocks only, including shared raid / collection prerequisites.
+Quest dependency chains and recommended gear are not expanded.
+
+V59 UPDATE
+Alchemical Hydra has a teal boss-icon glow.
+
+V60 UPDATE
+Best Setup is the highlighted button; Generate Upgrade Path uses the default button color. Button order and the raid-wide action remain unchanged.
+
+V61 UPDATE
+Thralls apply 0.625 DPS to any available target unless explicitly immune. Missing immunity is labeled as assumed susceptibility.
+
+V62 UPDATE
+Raid-wide Best Setup builds new hypothetical gear setups using account-owned
+and included equipment plus one shared GP budget. Set Maximum gear-switch
+slots (0-28, default 8). The effective allowance also respects the reserved
+inventory slots option. Count distinct carried equipment and enabled special
+switches, minus the smallest worn set, so all selected sets fit even when
+switching to one with fewer equipped items. Ammo stacks count as gear slots,
+operating costs remain separate. A bounded search ranks portfolios by
+weighted best DPS across selected targets, with GP/slot limits enforced
+before evaluating combinations. It does not guarantee a global optimum.
+Results do not equip gear until Create loadout from setup is clicked.
+Both raid-wide actions (and the switch control) are hidden under Raid: None.
+This update replaces gear-planner/raid-optimizer.mjs and
+gear-planner/gear-planner-worker.mjs as well as the planner module; merge
+the entire gear-planner/ folder and retain existing engine dependencies.
+
+ATLAS MAINTENANCE — December 8, 2026 (v63)
+Built directly on comeraidwithme-raid-wide-verified(1).zip, preserving index.html,
+the full Gear Planner directory, and all other user changes.
+- Corrected 82 notable-drop icon mappings using published inventory image URLs.
+- Mimic: 24 individually named rare reward tiles, with elite/master first/retry rates.
+- Hespori: separate Attas, Iasor and Kronos seed tiles with 1/3 per-kill chance each.
+- Vardorvis: actual Blood Rush music track, not the spell SFX. Gemstone Crab:
+  Call of the Tlati, the Tlati Rainforest area music.
+- Wintertodt, Zulrah, Jad and Araxxor pet model selectors. Reframed all Snakeling
+  variants using measured animated mesh bounds.
+- Verified animated model files for Chaos Fanatic, Kalphite princess, Noon,
+  both Guardians, both Royal Titans and the new pet variants.
+- The Moon bosses' provider supplies static 3D files only; their published
+  idle videos loop by default, with a button to switch to static rotatable 3D.
+  No videos were added back to the Mechanics section.
+- Existing remote media is referenced, not bundled.
+- Preview regenerated. No Gear Planner JavaScript or optimization changes.
+
+WARDENS COVERAGE FIX — v64
+- The Wardens target list now contains Obelisk, Warden P2 (Ranged only),
+  Warden P2 (Magic only), Warden P2 (Exposed core), Warden P3, Warden P4.
+  Warden P1 was removed because the Warden is not attackable in phase one.
+- Both P2 shield targets have strict allowed-style checks; the exposed core
+  uses the engine's Core-ejected block and its native combat rules.
+- P2 shield rows each receive half the prior default DPS weight.
+- Best Setup prioritizes required-style coverage, then remaining selected
+  target coverage, then weighted DPS, within pooled GP and inventory limits.
+- Incomplete results list missing targets and are explicitly marked incomplete.
+- Prior cached raid-wide results are invalidated once due to the updated
+  coverage model. Existing gear, loadouts, budget, and user preferences remain.
+- No changes to the Boss Atlas since v63.

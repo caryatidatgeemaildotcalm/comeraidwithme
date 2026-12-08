@@ -1,0 +1,36 @@
+v34.1 performance tests
+Eight warm loadout switches: baseline 272 ms; v34.1 82 ms (3.3x).
+Two selected Archive targets: baseline 19.57 seconds; v34.1 17.10 seconds (13% less time).
+Timings are local Node harness, not an end-user browser benchmark.
+Starting/final DPS, purchase cost and ranked item IDs/gains/costs matched exactly.
+PASS gear/raid DOM node reuse, changed thrall values, cache invalidation.
+PASS OR-style matching, persistent favorites across pickers, and multiple all-slot equips without closing
+PASS Four stable panels, fourteen empty suggestion slots and direct Exclude controls
+PASS Gear/Prayers/Potions tabs, editable skill overrides, reset and persistent active tab
+PASS ToA hierarchy, scarab targets, global invocation, unavailable Warden and core toggle
+PASS CoX group hierarchy, selected-target Mining control, persisted values and CM
+PASS ToB phase controls persist through mode change and no mode suffixes
+PASS Archive target-only mechanics, slider stats, phase choices, Dagon'hai roster and persistent independent controls
+PASS Raid comparison click switches both dropdowns and restores target settings
+Special suggestions: 
+PASS Real engine raid optimizer respects merged targets & mechanics (17.10 seconds)
+PASS Raid-wide report and sorted overall DPS-per-GP recommendations persist when switching loadouts
+SNAPSHOT {"best":[3.952863111701146,8.711380160928258],"initial":[2.5835854480317773,6.166666666666667],"cost":111673,"ranked":[[13072,1.4713812421970491,0],[13073,1.4713812421970491,0],[8842,1.4713812421970491,0],[11665,0.9243782909443894,0],[11664,0.547002951252658,0],[1704,0.5025692830194579,0],[21295,0.48076912891652057,0],[12954,0.4455718024426467,0],[28951,0.26102224817368835,0],[11840,0.24090581436484015,0],[1215,0.5759634942615826,17313],[4587,0.29734173214227866,59707],[12610,0.05699748057680942,15814],[29286,0.02780704582627891,18839]]}
+PASS real worker thread completes raid optimization in 15.01 seconds
+PASS worker cancellation
+Browser verification attempted: Chromium executable missing from environment. Live deployed-browser performance unverified.
+
+v64 protection-phase regression
+- Full ToA test, 99 combat stats, 100m GP, 8 switches, captured GE fixture
+  (timestamps refreshed for test, not live prices): 14/14 targets covered,
+  four setups (stab, ranged, magic, slash), 98,364,330.33 GP, 8 switch slots.
+  Ranged-only Warden P2: 6.7635 ranged DPS, 0 for stab/magic/slash.
+  Magic-only Warden P2: 6.1011 magic DPS, 0 for stab/ranged/slash.
+  Thralls enabled; blocked styles remained 0. Runtime ~13.3 seconds.
+- Synthetic high-melee-DPS fixture: zero switch slots permits only one of
+  the mandatory shield styles; one switch covers both; two switches covers
+  both and the optional melee target, while respecting the GP budget.
+- Target selector verified: P1 removed, Obelisk retained, both P2 shield
+  cycles independently selectable, exposed core independently selectable.
+- Actual planner test with zero switch slots: Magic-only P2 and core covered,
+  ranged-only P2 exactly 0; visible INCOMPLETE SETUP warning asserted.

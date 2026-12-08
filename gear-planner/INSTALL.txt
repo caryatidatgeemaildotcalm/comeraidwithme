@@ -1,0 +1,35 @@
+Gear Planner v34.1 — Performance update
+========================================
+For an existing v34.0 installation, replace the following four files in
+C:\RaidPlanner\comeraidwithme\gear-planner\:
+  gear-planner.mjs
+  raid-optimizer.mjs
+  magic-model.mjs
+  special-attack-model.mjs
+
+Other modules and the requirements database are included for older installs.
+Keep your existing gear-planner-engine.mjs and LICENSE. Do not replace index.html.
+If upgrading from before v34.0, also install gear-planner-worker.mjs.
+The saved loadout format is unchanged; no reset or reimport is needed.
+
+PowerShell:
+cd C:\RaidPlanner\comeraidwithme
+git add gear-planner
+git commit -m "Gear Planner v34.1 - performance"
+git pull --rebase --autostash origin gear-planner
+git push
+
+After the GitHub Pages deployment finishes, Ctrl+F5.
+
+PERFORMANCE
+- Reuse catalogue metadata, normalized search text, and style classification.
+- Retain visible raid table and equipped gear nodes on ordinary edits.
+- Reuse DPS and full combat metric caches across redraws and switches.
+- Cache ammo compatibility and requirement checks during searches.
+- Avoid redundant candidate clones, signature generation, and DPS work.
+- Reuse winning automatic-spell DPS when no special or drain simulation is needed.
+- Batch cooperative yields; remove unnecessary timers and UI rendering in the worker.
+- Avoid duplicate localStorage writes.
+
+No candidate shortlist was reduced and no DPS formulas were changed.
+See TEST-RESULTS.txt for fixture benchmark results and verification limitations.
