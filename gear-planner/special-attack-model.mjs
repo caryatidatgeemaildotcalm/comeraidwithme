@@ -141,7 +141,7 @@ function normalMetrics(c,withTtk,dpsOnly=false){
 // Do not repeatedly use the expensive exact engine TTK DP while scoring gear.
 export function encounterMetrics(e,p,m,{fast=false,withTtk=true,dpsOnly=false}={}){
  if(m.gpUnavailable)return {dps:null,accuracy:null,max:null,ttk:null};
- if(!isStyleAllowed(m,p.style?.type)||name(p.equipment?.weapon)==='dawnbringer'&&!(/verzik vitur/i.test(m.name)&&/phase 1/i.test(m.version)))return {dps:0,accuracy:0,max:0,ttk:Infinity};
+ if(!isStyleAllowed(m,p.style?.type,p.equipment?.weapon)||name(p.equipment?.weapon)==='dawnbringer'&&!(/verzik vitur/i.test(m.name)&&/phase 1/i.test(m.version)))return {dps:0,accuracy:0,max:0,ttk:Infinity};
  let baseCalc=createRaidCalc(e,copy(p),copy(m),raidCalcOptions(p,m));
  const s=p.gpSpec||{},notes=[],preDrained=Object.values(m.inputs?.defenceReductions||{}).some(Boolean);
  if(!s.enabled&&!preDrained)return normalMetrics(baseCalc,withTtk,dpsOnly);

@@ -131,7 +131,7 @@ export async function optimizeRaidBest({seed,moves,targets,evaluate,costOf,budge
  const limit=Math.max(0,Math.min(28,Math.floor(Number(maxSwitches)||0)));
  const cache=new Map(),zero=targets.map(()=>0);let evaluated=0,combinations=0;
  const objective=v=>raidObjective(v,zero,weights);
- const required=targets.map(t=>!!t.gpRequiredStyle);
+ const required=targets.map(t=>!!(t.gpRequiredStyle||t.gpRequiresDirectDamage));
  const coverage=v=>({requiredCovered:v.filter((d,j)=>required[j]&&d>1e-9).length,covered:v.filter(d=>d>1e-9).length});
  const allowed=c=>Number.isFinite(c.cost)&&c.cost<=budget&&c.inventory<=limit;
  function candidate(p){

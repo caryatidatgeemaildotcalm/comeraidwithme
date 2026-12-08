@@ -34,3 +34,22 @@ v64 protection-phase regression
   cycles independently selectable, exposed core independently selectable.
 - Actual planner test with zero switch slots: Magic-only P2 and core covered,
   ranged-only P2 exactly 0; visible INCOMPLETE SETUP warning asserted.
+
+v67 Archive Guardian flight regression
+- Archive Guardian (Flying) is now a mandatory direct-damage coverage
+  target. Ordinary melee weapons cannot hit it; ranged, magic and
+  Polearm-category weapons can. Grounded remains unrestricted.
+- Raid-wide scoring requires positive direct attack DPS before adding
+  thrall damage, including when special attacks are enabled. Cached
+  optimizer results from older coverage versions are invalidated.
+- Full TFA fixture (99 combat stats, 100m GP, 8 gear-switch slots, thralls
+  enabled, captured GE prices): 24 available targets, all covered,
+  Noxious halberd + Abyssal bludgeon, 99,724,145 GP, 3 switch slots.
+  Flying Guardian: 4.0741 DPS halberd, zero bludgeon. Runtime ~29s.
+- Direct eligibility checks passed for stab/slash/crush, polearm,
+  ranged, magic and grounded melee.
+- Full TFA with every Polearm-category weapon excluded: optimizer chose
+  ranged Crystal bow plus melee setups; flying target covered, ordinary
+  melee vectors zero. All switch/budget assertions passed.
+- Full ToA rerun passed: all 14 targets covered, strict P2 style immunity,
+  98,364,330.33 GP and 8 switch slots.

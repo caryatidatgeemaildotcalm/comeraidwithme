@@ -59,7 +59,7 @@ export function raidMonsters(engine,raid,mode='normal'){
   encounter('Xarpus');byMode('Xarpus','Xarpus');
   encounter('Verzik');for(let i=1;i<=3;i++)byMode('Verzik Vitur P'+i,'Verzik Vitur',new RegExp('Phase '+i,'i'),i===2?{gpMechanic:'verzik2'}:{});
  }else if(raid==='tfa'){
-  encounter('Archive Guardian');pick('Archive Guardian (Flying)',16659,'Flying');pick('Archive Guardian (Grounded)',16659,'Grounded');
+  encounter('Archive Guardian');pick('Archive Guardian (Flying)',16659,'Flying',{gpRequiresDirectDamage:true,gpFlyingGuard:true});pick('Archive Guardian (Grounded)',16659,'Grounded');
   const inert=all.find(x=>/^inert guardian$/i.test(x.name)&&x.skills?.hp>0);
   if(inert)pick('Inert Guardian',inert.id,inert.version);else unavailable('Inert Guardian',16657,'The installed Wiki engine has no combat stat block for the attackable inert guardians. DPS and TTK are unavailable until verified stats are supplied.');
   encounter('Ezekiel');pick('Ezekiel',16652);
@@ -103,7 +103,8 @@ export function encounterInputs(e,m,s={}){
  if(m.id===16659||m.id===16660)next.defenceReductions={...next.defenceReductions,ayak:0};
  return next;
 }
-export function isStyleAllowed(m,style){
+export function isStyleAllowed(m,style,weapon){
+ if(m?.gpFlyingGuard&&['stab','slash','crush','melee'].includes(style)&&weapon?.category!=='Polearm')return false;
  if(m?.gpUnavailable)return false;
  if(m?.gpMechanic==='ocellus3'&&m.inputs?.phase==='Phase 3 Untethered'&&['stab','slash','crush'].includes(style))return false;
  if(!m?.gpRequiredStyle)return true;
