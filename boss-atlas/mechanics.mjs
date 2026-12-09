@@ -345,3 +345,163 @@ musicTracks['Theatre of Blood']="The Maiden's Sorrow";
 
 // Location music for the Gemstone Crab's Tlati Rainforest area.
 musicTracks['Gemstone Crab']='Call of the Tlati';
+
+// BEGIN YAMA USER GUIDE
+resourceMechanics["Yama"] = [
+  [
+    "Phase 1",
+    [
+      {
+        "title": "Overview",
+        "body": "Yama is a boss with 3 phases. On phase 1, he's fairly straightforward. On phase 2, he's a bit tougher, requiring you to pre-plan movement for special attacks and move more precisely. Phase 3 is when he really ramps up, requiring the player to dodge special attacks quickly and precisely, swap prayers every 4 seconds, and skip two shadow waves at once. Without phase 3, Yama would probably be a B, but with phase 3, he's an S for sure.",
+        "kind": "move"
+      },
+      {
+        "title": "Starting gear recommendation",
+        "body": "Yama's starting gear is pretty cheap compared to a lot of other similarly difficult or profitable bosses. Because of his 120% demonbane vulnerability, the Purging Staff remains best-in-slot until investing like slightly over a bil into a shadow and max mage gear. Here's the starting recommendations: Purging Staff autocasting Dark Demonbane; Blue Moon top, legs, and helm; Eternal Boots; Tormented Bracelet; Elidinis' Ward; Imbued God Cape; Occult Necklace; Lightbearer; Arceuus Spellbook (For Dark Demonbane, Mark of Darkness, Death Charge, and Thralls); Emberlight to switch to for the Judge.",
+        "kind": "switch"
+      },
+      {
+        "title": "Auto attacks",
+        "body": "Yama will attack every 8 ticks (4.8s). These attacks will either be fire or shadow. Fire attacks are magic, and shadow attacks are ranged, so pray against them accordingly. He will attack with the same type as his last special attack, and will always start with the style opposite the two glyphs closest to the throne. For example, if the two closest glyphs are shadow, he'll start with magic (fire). You should always pre-position to the closest Glyph, clockwise or counterclockwise.",
+        "kind": "pray"
+      },
+      {
+        "title": "Poison",
+        "body": "Yama's auto attacks occasionally poison you for 20+ damage. You can mitigate this by bringing a way to cure poison, since you have some time to react after getting poisoned before the damage actually applies. A common way to do this is to sub out one of your prayer potions for a Sanfew Serum, which will cure poison when used and give about five minutes of poison immunity. Another method is to pre-dose an antivenom or extended antivenom before the fight, since Sanfew Serums are expensive and a single dose of extended antivenom lasts about 2 kills.",
+        "kind": "move"
+      },
+      {
+        "title": "Glyphs",
+        "body": "There are 5 Glyphs in a circle around the boss, alternating between Shadow and Fire. When he uses a special attack, stepping on the center of the Glyph will protect you from attacks and mechanics of the corresponding element for 10 ticks (6s). When stepping on the center of a glyph, Yama will drain either your health or your prayer by 2-12 depending on how close he is to the Glyph. Try to pre-position one tile away from the center of the next glyph in the circle so you can step onto it as soon as you see his Special come out.",
+        "kind": "move"
+      },
+      {
+        "title": "Special attacks",
+        "body": "Every 4 auto attacks, Yama will use a special attack. The special attack will always be the point where he transitions into using his other style. When he uses his special attack, you will have time to reach the appropriate glyph before it hits you. In duos, only one player needs to stand on the glyphs. In Phase 1, his special attacks just do damage, but in Phase 2, they become a bit meaner. In place of a special attack, he can summon Void Flares, so don't step on the glyph until you see that he's using his special.",
+        "kind": "move"
+      },
+      {
+        "title": "Void Flares",
+        "body": "Yama will spawn two Void Flares in somewhat random spots in the arena. Kill these as soon as possible. The Flares have a timer, and at the end of that timer they will damage the player heavily and heal Yama. When using magic, you will always max hit the Void Flares, and the Flares will die in two hits with the starting gear above. The Purging Staff special attack will refund its spec energy and shorten your attack cooldown if it kills the target, so a great way to deal with flares is by hitting them once and then special attacking them so you can quickly move on to the second one or go back to attacking Yama once the second one is dead.",
+        "kind": "adds"
+      },
+      {
+        "title": "Fire Streaks",
+        "body": "Occasionally, Yama will spawn Fire Streaks which crawl across the arena. When you get hit by these, they do about 15-20 damage, but they also freeze you in place for a few ticks. The damage isn't too bad, but the root can stop you from reaching a glyph during a special attack. That particular part of it has killed me more than it should have. You're protected from both the damage and the root during the protection from Fire Glyphs, so if you've just stepped on a Fire Glyph there isn't much of a reason to bother avoiding them.",
+        "kind": "move"
+      },
+      {
+        "title": "Shadow Waves",
+        "body": "Ahh Shadow Waves, what a cool mechanic that will absolutely get you killed a lot. Shadow Waves will spawn on one of the south corners of the arena. They will crawl across the arena diagonally at about walking speed. To avoid these, you need to run directly through them. The timing can be pretty tight, so try to position your mouse to run 2 tiles directly over it and click when the edge of the wave is touching the tile you're hovering on. If you get hit by these, they will damage you and switch off your prayer. The protection from a Shadow Glyph will shield you from these, so you don't need to run through them if you've just stepped on a Shadow Glyph.",
+        "kind": "move"
+      },
+      {
+        "title": "Judge of Yama",
+        "body": "The Judge of Yama is pretty easy. It will only be vulnerable to one attack style: Melee or Magic. It will start the phase weak to only magic, and alternate between these each time you hit it, so swap between Emberlight and the Purging Staff after each attack. It will launch a very slow fireball at your current location every 5 ticks (3s). The damage from this is about 20 and it's very easy to avoid, but if you're standing underneath the Judge of Yama when he launches it, he can hit himself. Because of this, the Judge is pretty easy to solve: Hit, step under, switch weapons, then click him to attack again the tick before he uses the fireball and his attack and your movement will resolve on the same tick. Then step under him again immediately and switch weapons. Keep doing that and he'll be dead in no time, leading to Phase 2 of Yama.",
+        "kind": "switch"
+      },
+      {
+        "title": "Phase Transition",
+        "body": "At roughly 66% health, Yama will teleport you away and you have to kill the Judge of Yama to proceed. Hop across the stones while avoiding the Judge's fireballs and get to work.",
+        "kind": "move"
+      }
+    ]
+  ],
+  [
+    "Phase 2",
+    [
+      {
+        "title": "Overview",
+        "body": "In Phase 2, the Special attacks are a bit meaner, but beyond that, it's pretty much the same fight as P1.",
+        "kind": "move"
+      },
+      {
+        "title": "Auto attacks",
+        "body": "Yama will attack every 8 ticks (4.8s). These attacks will either be fire or shadow. Fire attacks are magic, and shadow attacks are ranged, so pray against them accordingly. He will attack with the same type as his last special attack, and will always start with the style opposite the two glyphs closest to the throne. For example, if the two closest glyphs are shadow, he'll start with magic (fire). You should always pre-position to the closest Glyph, clockwise or counterclockwise.",
+        "kind": "pray"
+      },
+      {
+        "title": "Poison",
+        "body": "Yama's auto attacks occasionally poison you for 20+ damage. You can mitigate this by bringing a way to cure poison, since you have some time to react after getting poisoned before the damage actually applies. A common way to do this is to sub out one of your prayer potions for a Sanfew Serum, which will cure poison when used and give about five minutes of poison immunity. Another method is to pre-dose an antivenom or extended antivenom before the fight, since Sanfew Serums are expensive and a single dose of extended antivenom lasts about 2 kills.",
+        "kind": "move"
+      },
+      {
+        "title": "Glyphs",
+        "body": "There are 5 Glyphs in a circle around the boss, alternating between Shadow and Fire. When he uses a special attack, stepping on the center of the Glyph will protect you from attacks and mechanics of the corresponding element for 10 ticks (6s). When stepping on the center of a glyph, Yama will drain either your health or your prayer by 2-12 depending on how close he is to the Glyph. Try to pre-position one tile away from the center of the next glyph in the circle so you can step onto it as soon as you see his Special come out.",
+        "kind": "move"
+      },
+      {
+        "title": "Special attacks",
+        "body": "In Phase 2, Yama will almost always use Shadow Waves or Fire Streaks slightly before special attacks, so you will generally have to resolve those mechanics at the same time as moving to step on the appropriate Glyph. It takes some getting used to, but if you know what you're doing it's not that bad.",
+        "kind": "move"
+      },
+      {
+        "title": "Shadow special attack",
+        "body": "If unprotected, Yama's Shadow special attack will hit for about 60 damage and will drain your prayer and root you. If you make sure to step on a Shadow Glyph when you see him stomp, this one is basically the same as Phase 1.",
+        "kind": "move"
+      },
+      {
+        "title": "Fire special attack",
+        "body": "This one is much rougher than Phase 1. Yama will 「天碍震星 - Shattered Heaven」 your ass like Madara Uchiha and a massive meteor will fall from the sky and your run will be forcibly turned off. If unprotected, it will instantly kill you. However, the further you walk from the center, the less damage it will do, down to about 30 if you're right on the edge of it. So if you don't make it to a Glyph, it might not kill you? But definitely still aim for a Glyph anyway obviously.",
+        "kind": "move"
+      },
+      {
+        "title": "Shadow Waves",
+        "body": "In Phase 2, Shadow Waves will spawn 2 at a time on opposite southern corners of the arena, so you have to dodge both. If you're positioned correctly for it, you can dodge both at the same time by running vertically across the point where they converge with the same timing as running across them diagonally. But if you're prepositioned for a Glyph and unable to do it, just run across them one at a time in opposite directions.",
+        "kind": "move"
+      },
+      {
+        "title": "Void Flares",
+        "body": "Flares function the same as they do in Phase 1. There's two of 'em, they die in 2 hits, kill 'em and move on.",
+        "kind": "adds"
+      },
+      {
+        "title": "Fire Streaks",
+        "body": "Fire Streaks also function the same way as they do in Phase 1. Avoid them unless you're still protected by a Fire Glyph.",
+        "kind": "move"
+      },
+      {
+        "title": "Judge of Yama",
+        "body": "The Judge of Yama is pretty easy. It will only be vulnerable to one attack style: Melee or Magic. It will start the phase weak to only magic, and alternate between these each time you hit it, so swap between Emberlight and the Purging Staff after each attack. It will launch a very slow fireball at your current location every 5 ticks (3s). The damage from this is about 20 and it's very easy to avoid, but if you're standing underneath the Judge of Yama when he launches it, he can hit himself. Because of this, the Judge is pretty easy to solve: Hit, step under, switch weapons, then click him to attack again the tick before he uses the fireball and his attack and your movement will resolve on the same tick. Then step under him again immediately and switch weapons. Keep doing that and he'll be dead in no time, leading to Phase 3 of Yama.",
+        "kind": "switch"
+      },
+      {
+        "title": "Phase Transition",
+        "body": "At roughly 33% health, Yama will teleport you back to the Judge of Yama and you'll have to kill him again. Judge of Yama is exactly the same as in Phase 1, so I won't bother retyping everything. Just kill him and move on to Phase 3.",
+        "kind": "move"
+      }
+    ]
+  ],
+  [
+    "Phase 3",
+    [
+      {
+        "title": "Overview",
+        "body": "Phase 3 is the reason this boss is an S-tier fight. It's deterministic, so once you learn it, there isn't a lot of guesswork, but it sure takes time to get down consistently when you're learning.",
+        "kind": "move"
+      },
+      {
+        "title": "Auto attacks",
+        "body": "Yama will attack once every 7 ticks, alternating between Fire and Shadow EVERY attack, starting with the opposite style of the one he started with in Phases 1 and 2.",
+        "kind": "pray"
+      },
+      {
+        "title": "Shadow Crash",
+        "body": "He only has one special attack, and it's a doozy: Shadow Crash. When he uses Shadow Crash, he will spawn three small meteors which fall in a line, with the center directly above where the player is standing. When they hit the ground, they will explode in waves of shadow that form a bowtie shape centered on the middle one. He will use this three times in a row with the angle rotating by 45° each wave. So if it begins with a vertical wave, it will go Vertical→Diagonal→Horizontal, and if it starts with Horizontal, it will go Horizontal→Diagonal→Vertical. Mercifully, the Diagonal waves are always the same orientation, from Southeast to Northwest. To resolve this without being hit, wait until the first wave spawns, move perpendicular to the angle of the wave one or two tiles, stand still, wait for the explosion, move perpendicular to the next wave, wait for the explosion, and then move perpendicular to the final wave. Yama WILL continue autoattacking during this special attack, so be sure to swap your prayers each autoattack between moves to avoid the damage from both his autos and his Shadow Crash.",
+        "kind": "move"
+      },
+      {
+        "title": "Shadow Waves during Shadow Crash",
+        "body": "As the phase goes on, he will use Shadow Waves a bit before Shadow Crash so you will have to skip Shadow Waves while also resolving the meteor lines.",
+        "kind": "move"
+      },
+      {
+        "title": "Phase Transition",
+        "body": "After the phase is over, that's it! You killed Yama! Yaaaaaaaay!!!!!!!!",
+        "kind": "move"
+      }
+    ]
+  ]
+];
+// END YAMA USER GUIDE
