@@ -1,0 +1,7 @@
+# Fight Caves Jad
+
+This practice encounter starts on wave 63 in cache map square (37, 79). NPCs 3127 and 3128 and their sequences are from pinned cache 2772. The starting tiles are the earlier ComeRaidWithMe practice setup converted to Scim's north-positive coordinates, not a claim about every Fight Caves spawn rotation.
+
+The [Fight Cave reference](https://oldschool.runescape.wiki/w/TzHaar_Fight_Cave) and [Jad reference](https://oldschool.runescape.wiki/w/TzTok-Jad) give 250 HP, max hits of 95 magic and 97 ranged/melee, an eight-tick ranged/magic cadence and four-tick melee recovery. Jad cues protection before projectile release. The [healer reference](https://oldschool.runescape.wiki/w/Yt-HurKot) gives four 60-HP healers spawning below 150 HP, healing five HP per pulse, and a new batch if Jad healed to full and the prior healers died. Tagged healers pursue the player and can continue healing near Jad.
+
+The port reuses the JalTok-Jad cue/release pipeline and renderer events in the pinned Scim implementation. A three-tick wind-up, distance-based magic travel, two-tick ranged landing, four-tick healing pulses and four-tile tagged healing reach are practice policies pending tick-by-tick Fight Caves capture verification. In particular, the exact Fight Caves projectile travel and all possible spawn rotations are open. Tests cover these policies as simulator behavior; they are not gameplay capture fixtures.

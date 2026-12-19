@@ -1,11 +1,13 @@
-import { optimizeRaid, optimizeRaidBest, raidPortfolioCost, raidInventorySlots, raidSwitchInventory } from './raid-optimizer.mjs';
+import {saveScimEquipmentPreset} from './scim-presets.mjs';
+import { bestRaidVector, optimizeRaid, optimizeRaidBest, raidCombatSeconds, raidPhaseAssignments, raidPortfolioCost, raidInventorySlots, raidSwitchInventory } from './raid-optimizer.mjs';
+import { isRaidRecommendationStyleAllowed, raidRecommendationPhases } from './raid-style-policy.mjs';
 import { RAID_NAMES, raidMonsters, atlasTargetKey, targetKey, makeEncounter, raidMetadata, isStyleAllowed, createRaidCalc, targetLabel, encounterLabel, savedTargetIndex } from './raid-model.mjs';
 import { spellLevel, resolveMagic, isPowered } from './magic-model.mjs';
 import { withBossMetadata, bossSnapshot, baneEffects, normalizeToaSettings } from './boss-data.mjs';
 import { encounterMetrics as baseEncounterMetrics } from './special-attack-model.mjs';
 // Flat sustained thrall DPS: assume vulnerability unless immunity is explicit.
 export function thrallDps(p,m){return p?.gpThrall&&m&&!m.gpUnavailable&&m.immunities?.thralls!==true?0.625:0}
-function encounterMetrics(e,p,m,options){const metrics=baseEncounterMetrics(e,p,m,options);const bonus=isStyleAllowed(m,p.style?.type,p.equipment?.weapon)&&(!(m.gpRequiredStyle||m.gpRequiresDirectDamage)||metrics.dps>0)?thrallDps(p,m):0;return bonus&&Number.isFinite(metrics.dps)?{...metrics,dps:metrics.dps+bonus,ttk:Number.isFinite(metrics.ttk)&&metrics.dps>0?metrics.ttk*metrics.dps/(metrics.dps+bonus):metrics.ttk}:metrics;}
+function encounterMetrics(e,p,m,options){const metrics=baseEncounterMetrics(e,p,m,options);const bonus=thrallDps(p,m);return bonus&&Number.isFinite(metrics.dps)?{...metrics,dps:metrics.dps+bonus,ttk:Number.isFinite(metrics.ttk)&&metrics.dps>0?metrics.ttk*metrics.dps/(metrics.dps+bonus):metrics.ttk}:metrics;}
 
 // Curated raid-PvM candidate catalogue; saved equipment retains its engine identity.
 const raidNames = new Set(["zombie axe", "abyssal whip", "abyssal tentacle", "abyssal dagger", "abyssal bludgeon", "dragon sword", "dragon scimitar", "dragon dagger", "dragon claws", "burning claws", "dragon warhammer", "dragon hunter lance", "osmumten's fang", "ghrazi rapier", "blade of saeldor", "inquisitor's mace", "scythe of vitur", "soulreaper axe", "noxious halberd", "zamorakian hasta", "zamorakian spear", "voidwaker", "elder maul", "bandos godsword", "saradomin godsword", "arclight", "emberlight", "keris partisan", "keris partisan of breaching", "keris partisan of amascut", "keris partisan of the sun", "dual macuahuitl", "sulphur blades", "rune crossbow", "dragon crossbow", "armadyl crossbow", "zaryte crossbow", "dragon hunter crossbow", "toxic blowpipe", "bow of faerdhinen", "twisted bow", "crystal bow", "eclipse atlatl", "venator bow", "webweaver bow", "scorching bow", "magic shortbow (i)", "trident of the seas", "trident of the swamp", "sanguinesti staff", "tumeken's shadow", "warped sceptre", "accursed sceptre", "eye of ayak", "kodai wand", "ancient sceptre", "nightmare staff", "harmonised nightmare staff", "volatile nightmare staff", "eldritch nightmare staff", "purging staff", "staff of the dead", "toxic staff of the dead", "blue moon spear", "fighter torso", "helm of neitiznot", "neitiznot faceguard", "serpentine helm", "dragon defender", "avernic defender", "barrows gloves", "ferocious gloves", "zaryte vambraces", "tormented bracelet", "confliction gauntlets", "amulet of glory", "amulet of fury", "amulet of blood fury", "amulet of torture", "amulet of rancour", "necklace of anguish", "necklace of rupture", "occult necklace", "salve amulet", "salve amulet (e)", "salve amulet (i)", "salve amulet (ei)", "fire cape", "infernal cape", "ava's accumulator", "ava's assembler", "dizana's quiver", "ardougne cloak 4", "dragon boots", "primordial boots", "pegasian boots", "eternal boots", "aranea boots", "spiked manacles", "guardian boots", "lightbearer", "ultor ring", "magus ring", "venator ring", "bellator ring", "berserker ring", "berserker ring (i)", "archers ring", "archers ring (i)", "seers ring", "seers ring (i)", "brimstone ring", "ring of suffering (i)", "twisted buckler", "dragonfire ward", "odium ward", "malediction ward", "ancient wyvern shield", "arcane spirit shield", "elidinis' ward", "elidinis' ward (f)", "mage's book", "book of darkness", "book of the dead", "unholy book", "dragonfire shield"]);
@@ -207,8 +209,8 @@ export async function mount(root,context={}){
    saved.raid=context.raid;
   }
   if(Object.hasOwn(RAID_NAMES,context.raid))saved.lastHostRaid=context.raid;
-  persistState();draw(root,context);
- }catch(err){root.textContent='Gear Planner error: '+err.message}
+  persistState();return draw(root,context);
+ }catch(err){if(context.gpWorker)throw err;root.textContent='Gear Planner error: '+err.message}
 }
 
 // v22 presentation layer: the v21 DPS engine, pricing and optimizer are unchanged.
@@ -476,6 +478,9 @@ const gpCSS=`
 .gp22 .gp-sale-notice{color:#edc78d;font-size:12px;margin:8px 0}
 @media(max-width:955px){.gp22 .gp-lists{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.gp22 .gp-lists{grid-template-columns:minmax(0,1fr)}}
+.gp22 .gp-raid-setups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px;margin:8px 0 16px}
+.gp22 .gp-raid-setups .gp-raid-gear-grid{display:grid;width:100%;height:auto;max-width:108px;margin:8px auto}
+.gp22 .gp-raid-gear-spec{display:flex;align-items:center;gap:4px}
 @media(max-width:500px){.gp22 .gp-equipment-compare.gp-has-preview{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:440px){.gp22 .gp-grid{max-width:290px}.gp22 .gp-slot{min-height:0}.gp22 .gp-slot .gp-icon{width:28px;height:28px;flex-basis:28px}.gp22 .gp-picker{padding:12px}.gp22 .gp-overlay{padding:8px}}
 
@@ -586,7 +591,7 @@ function draw(root,context){
  const make=(tag,cls,txt)=>{const n=el(tag,txt);n.className=cls;return n};
  const section=(parent,title,cls='gp-panel')=>{const n=make('section',cls);if(title)n.append(el('h3',title));parent.append(n);return n};
  const metricCards=values=>{const grid=make('div','gp-metrics');for(const [label,value] of values){const card=make('div','gp-metric');card.append(el('small',label),el('strong',value));grid.append(card)}return grid};
- const raid=Object.hasOwn(RAID_NAMES,saved.raid)?saved.raid:Object.hasOwn(RAID_NAMES,context.raid)?context.raid:'toa';const raidSaved=(saved.raidSettings??={})[raid]??={};if(raidSaved.upgradeResult?.coverageVersion!==3)delete raidSaved.upgradeResult;
+ const raid=Object.hasOwn(RAID_NAMES,saved.raid)?saved.raid:Object.hasOwn(RAID_NAMES,context.raid)?context.raid:'toa';const raidSaved=(saved.raidSettings??={})[raid]??={};
  const layout=make('div','gp-layout');panel.append(layout);
  const equipmentShell=section(layout,'Your equipment'),config=section(layout,'Encounter & combat');
  const tabBar=make('div','gp-segments gp-equipment-tabs'),equipmentPanel=make('div','gp-gear-tab'),prayersPanel=make('div','gp-prayers-tab'),potionsPanel=make('div','gp-potions-tab'),ownership=make('div','gp-ownership-tab');
@@ -636,6 +641,24 @@ function draw(root,context){
  function savedKind(data){const w=savedWeapon(data);return combatKind(weaponStyles(w)[weaponStyleIndex(w,data?.style)])}
  const mode=select(combatModes.map(x=>[x,x]),savedKind(load));mode.hidden=true;equipmentPanel.append(mode);
  function switchLoadout(id){if(!Object.hasOwn(loadoutMeta,id))return;generation++;saved.activeLoadout=id;saved.mode=savedKind(loadouts[id]);persistState();draw(root,context);}
+ const practice=el('a','Practice in legacy simulator');
+ const practiceUrl=new URL('../simulator/',import.meta.url);
+ practiceUrl.searchParams.set('loadout',activeId);
+ practice.href=practiceUrl.href;
+ if(!context.gpWorker)practice.addEventListener('click',persistState);
+ const saveForSimulator=el('button','Save simulator preset'),simStatus=el('span');
+ saveForSimulator.type='button';
+ simStatus.setAttribute('role','status');
+ saveForSimulator.onclick=()=>{
+  try{
+   persistState();
+   saveScimEquipmentPreset(localStorage,activeId,loadoutMeta[activeId].name,load,e.equipment);
+   simStatus.textContent=' Saved to simulator equipment presets.';
+  }catch(error){simStatus.textContent=' '+error.message;}
+ };
+ const openSimulator=el('a','Open simulator');
+ openSimulator.href=new URL('../scim/',import.meta.url).href;
+ equipmentPanel.append(practice,saveForSimulator,openSimulator,simStatus);
  const loadoutArea=make('div','gp-loadout-area'),loadoutNav=make('nav','gp-loadout-nav'),gearWorkspace=make('div','gp-gear-workspace');loadoutNav.setAttribute('aria-label','Combat loadouts');loadoutArea.append(loadoutNav,gearWorkspace);equipmentPanel.append(loadoutArea);
  {const raidSelect=field('Raid',select(Object.entries(RAID_NAMES),raid),fields,true);raidSelect.onchange=()=>{generation++;saved.raid=raidSelect.value;persistState();draw(root,context)}}
  const modeOptions=raid==='cox'?[['normal','Normal'],['cm','Challenge mode']]:raid==='tob'?[['normal','Normal'],['entry','Entry mode'],['hard','Hard mode']]:[['normal','Normal']];
@@ -644,8 +667,7 @@ function draw(root,context){
  if(!monsters.length){panel.append(el('p','No encounters for this raid in the installed Wiki engine. Update the engine bundle.'));return;}
  const monsterLabel=targetLabel,groups=[...new Set(monsters.map(encounterLabel))];
  const oldIndex=raid==='toa'?Number(saved.boss)||0:0;
- const oldWardenCore=raid==='toa'&&raidSaved.target==='toa:wardens:warden-p2'&&raidSaved.targetSettings?.['toa:wardens:warden-p2']?.coreExposed;
- const savedIndex=savedTargetIndex(monsters,oldWardenCore?'toa:wardens:warden-p2-exposed-core':raidSaved.target);
+ const savedIndex=savedTargetIndex(monsters,raidSaved.target);
  const initialIndex=savedIndex>=0?savedIndex:monsters[oldIndex]?oldIndex:0;
  const encounter=field('Encounter',select(groups.map(g=>[g,g]),encounterLabel(monsters[initialIndex])));
  const targetOptions=group=>monsters.map((m,i)=>[m,i]).filter(([m])=>encounterLabel(m)===group).map(([m,i])=>[String(i),monsterLabel(m)]);
@@ -684,8 +706,7 @@ function draw(root,context){
   if(kind==='verzik2')check('verzikStep','Step-back tick loss (1 tick every 3 melee attacks)','Average extra 1/3 tick per melee attack; models the requested 12-tick rhythm, not exact tile movement.');
   if(kind==='kephri')check('aggressive','Aggressive (final phase)','Switches to Kephri’s unshielded final-phase stats.');
   if(kind==='zebak')check('enraged','Enraged','Uses the enraged Zebak variant.');
-  if(m.gpFlyingGuard)mechanicRegion.append(make('p','gp-muted','Flying: only ranged, magic and polearms can damage the Guardian. Ordinary melee attacks are blocked.'));
-  if(m.gpRequiredStyle&&raid==='toa')mechanicRegion.append(make('p','gp-muted','Protection prayers block all other attack styles. Select the other shield cycle or exposed core from Target.'));
+  if(kind==='warden2')check('coreExposed','Core exposed','Switches from the shield phase to the exposed core.');
   if(m.gpUnavailable)mechanicRegion.append(make('p','gp-warning',m.gpUnavailable));
   mechanicRegion.hidden=!mechanicRegion.children.length;
  }
@@ -694,7 +715,7 @@ function draw(root,context){
  boss.onchange=()=>{renderTargetMechanics();calc()};
  overlyDraining.onchange=()=>{raidSaved.overlyDraining=overlyDraining.checked;calc()};
  const raidSettings=()=>({...normalizeToaSettings({toaInvocationLevel:inv.value,toaPathLevel:path.value,partySize:party.value}),partySize:Math.max(1,Math.min(raid==='cox'?100:raid==='tob'?5:8,Math.trunc(Number(party.value)||1))),mode:raidMode.value,partyMaxCombatLevel:coxCombat.value,partyMaxHpLevel:coxHP.value,partySumMiningLevel:raidSaved.mining??99*(Number(party.value)||1),overlyDraining:overlyDraining.checked});
- const targetFor=(base,reductions)=>{const m=makeEncounter(e,base,{...raidSettings(),defenceReductions:reductions,mechanics:prefs(base)});if(m.gpUnavailable)return m;const result=withBossMetadata(raidMetadata(m),e),override=raidSaved.thrallOverrides?.[targetKey(base)];return typeof override==='boolean'?{...result,immunities:{...result.immunities,thralls:override}}:result};
+ const targetFor=(base,reductions,mechanicsOverride)=>{const m=makeEncounter(e,base,{...raidSettings(),defenceReductions:reductions,mechanics:{...prefs(base),...mechanicsOverride}});if(m.gpUnavailable)return m;const result=withBossMetadata(raidMetadata(m),e),override=raidSaved.thrallOverrides?.[targetKey(base)];return typeof override==='boolean'?{...result,immunities:{...result.immunities,thralls:override}}:result};
  function commitRaidSettings(){const r=raidSettings();inv.value=r.toaInvocationLevel;path.value=r.toaPathLevel;party.value=r.partySize;coxCombat.value=Math.max(60,Math.min(126,Number(coxCombat.value)||126));coxHP.value=Math.max(55,Math.min(99,Number(coxHP.value)||99));if(raidSaved.mining!=null)raidSaved.mining=Math.max(1,Math.min(99*r.partySize,Number(raidSaved.mining)||99*r.partySize));}
  const bossStats=make('section','gp-boss-panel');bossStats.setAttribute('aria-label','Boss statistics');config.append(bossStats);
  const slotItems={},slotButtons={},ownedButtons={},slotNames={specWeapon:'Special weapon',specShield:'Special off-hand',specAmmo:'Special ammo',head:'Head',cape:'Cape',neck:'Neck',ammo:'Ammo',weapon:'Weapon',body:'Body',shield:'Off-hand',legs:'Legs',hands:'Hands',feet:'Feet',ring:'Ring'};
@@ -780,7 +801,7 @@ function draw(root,context){
  }
  function attachSpec(p,data,targetKey){
   const item=slot=>data[slot]===null||data[slot]===undefined||data[slot]===''?null:e.equipment[Number(data[slot])]||null;
-  const config={enabled:!!data.specEnabled,startCharge:data.specStartCharge??0,weapon:item('specWeapon'),shield:item('specShield'),ammo:item('specAmmo'),startEnergy:data.specStartEnergy??100,mitigatedPerMinute:(Number(data.specIncomingHits)||0)*Math.min(2,Math.max(0,Number(data.specMitigated??2)||0)),...data.specOverrides?.[targetKey]};
+  const config={enabled:!!data.specEnabled,singleSpecial:!!data.specSingle,startCharge:data.specStartCharge??0,weapon:item('specWeapon'),shield:item('specShield'),ammo:item('specAmmo'),startEnergy:data.specStartEnergy??100,mitigatedPerMinute:(Number(data.specIncomingHits)||0)*Math.min(2,Math.max(0,Number(data.specMitigated??2)||0)),...data.specOverrides?.[targetKey]};
   if(config.enabled){for(const x of [config.weapon,(config.weapon||p.equipment.weapon)?.isTwoHanded&&norm(config.shield?.name)!=='rondache'?null:config.shield,config.ammo])if(x&&!eligible(x))throw Error('Special attack equipment is level locked or unverified: '+itemLabel(x));}
   p.gpSpec=config;return p;
  }
@@ -929,7 +950,7 @@ function draw(root,context){
 
  }
  const style=field('Attack style',select([], ''),gearFields,true);
- const comparisonControls=gearFields,copyComparison=el('button','Copy your gear to comparison'),resetComparison=el('button','Reset comparison'),compareStyle=field('Comparison attack style',select([], ''),comparisonControls,true),compareDart=field('Comparison blowpipe darts',select([...dart.options].map(o=>[o.value,o.textContent]),''),comparisonControls,true),compareBook=field('Comparison spellbook',select([...spellbook.options].map(o=>[o.value,o.textContent]),'standard'),comparisonControls,true),compareSpell=field('Comparison spell',select([], 'auto'),comparisonControls,true),compareStatus=make('p','gp-muted');copyComparison.type=resetComparison.type='button';suggestedColumn.append(copyComparison,resetComparison,compareStatus);
+ const comparisonControls=gearFields,copyComparison=el('button','Copy your gear to comparison'),resetComparison=el('button','Reset comparison'),equipComparison=el('button','Equip comparison'),compareStyle=field('Comparison attack style',select([], ''),comparisonControls,true),compareDart=field('Comparison blowpipe darts',select([...dart.options].map(o=>[o.value,o.textContent]),''),comparisonControls,true),compareBook=field('Comparison spellbook',select([...spellbook.options].map(o=>[o.value,o.textContent]),'standard'),comparisonControls,true),compareSpell=field('Comparison spell',select([], 'auto'),comparisonControls,true),compareStatus=make('p','gp-muted');copyComparison.type=resetComparison.type=equipComparison.type='button';equipComparison.disabled=true;suggestedColumn.append(copyComparison,equipComparison,resetComparison,compareStatus);
  // Pair related controls in row-major order, independent of unequal column contents.
  const pairedControls=[style,compareStyle,dart,compareDart,spellbook,compareBook,spell,compareSpell];
  const pairedCells=pairedControls.map(control=>[...gearFields.children].find(w=>[...w.children].includes(control)));
@@ -937,6 +958,19 @@ function draw(root,context){
  gearFields.replaceChildren(...pairedCells);
 
  copyComparison.onclick=()=>{load.comparison=structuredClone(load);delete load.comparison.comparison;load.comparison.comparisonFragments=structuredClone(fragmentUnlocks);refreshManualComparison()};resetComparison.onclick=()=>{delete load.comparison;clearComparison();restoreComparison();refreshRaidComparison();persistState()};
+ equipComparison.onclick=()=>{
+  if(!preview&&!load.comparison)return;
+  const comparison=comparisonData();
+  for(const slot of [...slots,...specSlots])load[slot]=comparison[slot]??'';
+  if(savedWeapon(load)?.isTwoHanded)load.shield='';
+  for(const key of ['style','dart','spellbook','spell','specEnabled','specStartCharge','specStartEnergy']){
+   if(Object.hasOwn(comparison,key))load[key]=comparison[key];else delete load[key];
+  }
+  raidJob?.cancel();
+  generation++;
+  persistState();
+  draw(root,context);
+ };
  compareStyle.onchange=()=>{comparisonData().style=compareStyle.value;refreshManualComparison()};compareDart.onchange=()=>{comparisonData().dart=compareDart.value;refreshManualComparison()};compareBook.onchange=()=>{const data=comparisonData();data.spellbook=compareBook.value;data.spell='auto';refreshManualComparison()};compareSpell.onchange=()=>{comparisonData().spell=compareSpell.value;refreshManualComparison()};
  const importGear=el('details');importGear.append(el('summary','Import equipment JSON'));const importText=el('textarea');importText.placeholder='Paste equipment export with item IDs';const importButton=el('button','Import to current loadout'),importStatus=el('p');importButton.type='button';importGear.append(importText,importButton,importStatus);equipmentPanel.append(importGear);
  importButton.onclick=()=>{try{const incoming=JSON.parse(importText.value),source=incoming.equipment??incoming.loadouts?.[0]?.equipment??incoming;const mapped={};const numeric={0:'head',1:'cape',2:'neck',3:'weapon',4:'body',5:'shield',7:'legs',9:'hands',10:'feet',12:'ring',13:'ammo'};for(const [k,v] of Object.entries(source)){const slot=slots.includes(k)?k:numeric[k];if(!slot)continue;const id=Number(v?.id??v?.itemId??v);if(!Number.isInteger(id)||id<=0)continue;const index=e.equipment.findIndex(x=>x.slot===slot&&x.id===id);if(index<0)throw Error('Item '+id+' is missing from the installed equipment catalogue');mapped[slot]=String(index)}if(!Object.keys(mapped).length)throw Error('No recognised equipment IDs');for(const slot of slots)load[slot]=mapped[slot]??'';if(load.weapon&&e.equipment[Number(load.weapon)]?.isTwoHanded)load.shield='';delete load.style;delete load.comparison;persistState();draw(root,context)}catch(err){importStatus.textContent=err.message}};
@@ -968,7 +1002,7 @@ function draw(root,context){
   const switchLimit=Math.min(maximum,28-reserved);
   if(raid!=='none'){
    Object.assign(raidSaved,{maxSwitches:maximum,reservedSlots:reserved});
-   switchNote.textContent='Best Setup can use up to '+switchLimit+' gear-switch slots, leaving at least '+(28-switchLimit)+' slots for supplies.';
+   switchNote.textContent='Raid-wide searches can use up to '+switchLimit+' gear-switch slots, leaving at least '+(28-switchLimit)+' slots for supplies.';
    persistState();
   }
   return {switchLimit,reserved};
@@ -976,7 +1010,7 @@ function draw(root,context){
 
  const fightSettings=el('details');fightSettings.append(el('summary','Raid-wide search settings'));const raidFightChecks=[];const selectedFights=(raidSaved.fights??={});
  for(const [i,m] of monsters.entries()){if(raid==='none'&&encounterLabel(m)!==encounter.value)continue;const row=el('label'),x=el('input');x.type='checkbox';const legacy=m.gpLegacyKeys?.find(k=>Object.hasOwn(selectedFights,k));x.checked=!m.gpUnavailable&&(selectedFights[targetKey(m)]??(legacy?selectedFights[legacy]:(raid==='none'?encounterLabel(m)===encounter.value:!m.gpAlternate)));x.disabled=!!m.gpUnavailable;raidFightChecks[i]=x;row.append(x,document.createTextNode(' '+monsterLabel(m)));row.style.display='block';x.onchange=()=>{selectedFights[targetKey(m)]=x.checked;persistState();};const weight=el('input');weight.type='number';weight.min='0';weight.max='10';weight.step='0.1';weight.value=String(raidSaved.fightWeights?.[targetKey(m)]??1);weight.title='Encounter importance × attack uptime (1 = full uptime)';weight.style.width='55px';weight.onchange=()=>{(raidSaved.fightWeights??={})[targetKey(m)]=Math.max(0,Number(weight.value)||0);persistState()};const immunity=select([['auto','Thrall: auto'],['immune','Immune'],['susceptible','Susceptible']],typeof raidSaved.thrallOverrides?.[targetKey(m)]==='boolean'?(raidSaved.thrallOverrides[targetKey(m)]?'immune':'susceptible'):'auto');immunity.onchange=()=>{const values=raidSaved.thrallOverrides??={};if(immunity.value==='auto')delete values[targetKey(m)];else values[targetKey(m)]=immunity.value==='immune';calc()};row.append(weight,immunity);fightSettings.append(row)}if(raid!=='none')actionsPanel.append(fightSettings);
- const weightMode=field('Raid encounter weighting',select([['equal','Equal DPS'],['hp','HP weighted DPS']],raidSaved.weightMode??'equal'),fightSettings);weightMode.onchange=()=>{raidSaved.weightMode=weightMode.value;persistState()};
+ const weightMode=field('Raid encounter weighting',select([['equal','Estimated combat time'],['hp','Extra weight for high-HP encounters']],raidSaved.weightMode??'equal'),fightSettings);weightMode.onchange=()=>{raidSaved.weightMode=weightMode.value;persistState()};
  const reserve=field('Reserved inventory slots',el('input'),fightSettings);
  reserve.type='number';reserve.min='0';reserve.max='28';reserve.step='1';reserve.value=String(raidSaved.reservedSlots??0);
  maxSwitch.onchange=reserve.onchange=syncRaidInventory;
@@ -998,7 +1032,10 @@ function draw(root,context){
  const box=make('div','gp-list-box');lists.append(box);box.append(el('h4',title),make('p','gp-muted',description));
  const input=make('input','gp-search');input.type='search';input.placeholder='Search gear, hearts or prayer scrolls…';input.setAttribute('aria-label','Search '+title.toLowerCase());
  const resultList=make('div','gp-result-list');resultList.hidden=true;const selected=make('div','gp-selected-items');const resultsHint=make('div','gp-muted','Search by name to add an item.');box.append(input,resultsHint,resultList,selected);
- function find(){resultList.replaceChildren();const q=norm(input.value);resultList.hidden=!q;if(!q){resultsHint.textContent='Search by name to add an item.';return}const matches=choices.filter(x=>(auxById(x.id)||searchRelevant(x))&&!target.has(x.id)&&(!q||meta(x).label.includes(q)||meta(x).compact.includes(compactQuery)));resultsHint.textContent=matches.length+' matches'+(matches.length>40?' · first 40 shown':'');
+ function find(){resultList.replaceChildren();const q=norm(input.value);resultList.hidden=!q;if(!q){resultsHint.textContent='Search by name to add an item.';return}const compactQuery=q.replace(/\s+(?=\()/g,'');const matches=choices.filter(x=>{
+  if(target.has(x.id)||!(auxById(x.id)||searchRelevant(x)))return false;
+  const label=norm(itemLabel(x));return label.includes(q)||label.replace(/\s+(?=\()/g,'').includes(compactQuery);
+ });resultsHint.textContent=matches.length+' matches'+(matches.length>40?' · first 40 shown':'');
  for(const x of matches.slice(0,40)){const row=el('button');row.type='button';row.append(itemIcon(x,x.slot),make('span','gp-result-text',itemLabel(x)),make('span','gp-tag','Add +'));row.onclick=()=>{target.add(x.id);opposite.delete(x.id);if(target===included)soldIds.delete(x.id);input.value='';persistLists();input.focus?.()};resultList.append(row)}}
  function refresh(){selected.replaceChildren(make('p','gp-muted',target.size+' selected'));for(const id of target){const x=choices.find(x=>x.id===id),row=make('div','gp-item');const remove=el('button','Remove');remove.type='button';remove.onclick=()=>{target.delete(id);persistLists()};row.append(itemIcon(x,x?.slot),el('span',x?itemLabel(x)+(target===included&&!auxById(x.id)&&!eligible(x)?' — '+requirementMessage(eligibility(x)):''):String(id)),remove);selected.append(row)}find()}
  input.oninput=find;refreshers.push(refresh);refresh();
@@ -1051,7 +1088,7 @@ function draw(root,context){
  }
  
  function previewItem(p,slot){return specSlotMap[slot]?p?.gpSpec?.[({specWeapon:'weapon',specShield:'shield',specAmmo:'ammo'})[slot]]:p?.equipment?.[slot];}
- function renderSuggested(p=null,m=null){emptyPreviewRendered=!p;
+ function renderSuggested(p=null,m=null){emptyPreviewRendered=!p;equipComparison.disabled=!p&&!load.comparison;
   suggestedSpecToggle.checked=!!p?.gpSpec?.enabled;
   for(const [target,keys] of [[suggestedGrid,slots],[suggestedSpecGrid,specSlots]]){target.replaceChildren();for(const slot of keys){const x=previewItem(p,slot),equipped=controls[slot].value===''?null:e.equipment[Number(controls[slot].value)];const matching=!!p&&x?.id===equipped?.id&&(!x||!/blowpipe/i.test(x.name)||specSlotMap[slot]||x.itemVars?.blowpipeDartId==Number(dart.value));const cell=make('div','gp-cell gp-suggested-cell');if(!specSlotMap[slot])cell.style.gridArea=slot;const b=make('div','gp-slot'+(p&&!matching?' gp-changed':''));b.title=(x?itemLabel(x):'Empty')+' · Click to edit comparison';b.setAttribute('role','button');b.tabIndex=0;b.setAttribute('aria-label','Choose comparison '+slotNames[slot]);b.onclick=()=>openPicker(slot,true);b.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();b.onclick()}};b.append(make('span','gp-slot-title',slotNames[slot]),itemIcon(x,specSlotMap[slot]||slot),make('span',x?'gp-slot-name':'gp-slot-empty',x?itemLabel(x):'—'));cell.append(b);
    const actions=make('div','gp-preview-actions'),equip=make('button','gp-equip'),exclude=make('button','gp-exclude');equip.append(asset('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAfCAYAAAD5h919AAACYElEQVRIS2NkIBkw/ofQ/xkhNHGAJMUgS+7ducmwcOZ0hsbuCSRZRrRCkCWbV81gOHP6BsPhM9cYbE20SLKMKEUQwPi/vrSAQfDfOwbmrx8Y1t/8wbBv/y7aWATykQ33fTBv0tGvDPVtU2hhEQgw/j8zNQvMMsmeRrQlIABViCslYYo7ObqDxfbt34mkFlMdBCDEGUGc91vLwVxB706IOBTsOr0TTLuZujM4W5kw7D12hgHZRzAxkLqf9+8z+IZlgOVgANlcsEUwzc9F9cCpylfhF5g//8J7BiMzKzB72fyFDDbWNmA2DBw5eoQhKjEezH506y5c3+YHbAwmphoMkq8vgfkgR6EFHSoAuVhDWxXMvnH1NkP5xFawy2FgwoQ5YMvffHgJlgf5DjsABx0EyMrKYlj2+PETOLuxKofBMtAXzIZZBvI9JC/BAHocIQBOCRgAOQBkYXZqJIOHqz1YDGQBCIB8MnX2crwWwABBBQjA+B/kK24xKQZBbl5wnNCsZKCbRSDrQAkEBBART1UfQVLl3NmTGd5//czw+ekrpPgBAcKWEVQAsgSUITvzq8F5BtkiWJIHZWhCluGVhACIRUdXbQdnUFimhbGtwzxpYxEsbkBxRXWLQHGDmZwh9ZOcmjJDcmruELQIu6shvsUuhwrwSkIArroGBgjJQwBeSVhCeHzhFg5XQ3wka6BGMEHglIAAiEEggM8iEMAujwA4JSCAUMrClSIxAU4JCIBYhN8QYtQQYRGsXYDbEGLU4LWI2GAhFLwQgFUQ2RIQIMYiEMBnGYYASCOcCQeYGlEBYT0AJs9vL5bdNloAAAAASUVORK5CYII='));exclude.append(asset('data:image/webp;base64,UklGRioDAABXRUJQVlA4WAoAAAAQAAAAlwAAlwAAQUxQSFcAAAABDzD/ERECbttIgiTlnzTv/2fmrSs7ov8T0NGx9+9HHsd4X6JDRwzhb1eM4RJWgHBpigoPf3cIo4RRwihhih5CpnDJsRXCpTHCyd+GyD+X6KUx6tT7twMAVlA4IKwCAABQHwCdASqYAJgAPi0ShkKhoQ1HoqYMAWJYm7gwAP4Bk4WgXg/9pf6XCAP4B+Gf6gf2D1B/AP61/APoz5TPZrtj/ygL9V/AC4tc1+IfgT4eF2OUfhr+xX+C6vXa3t7+wH+Qz/yBM+Gv8B+AHzl9/hBv4DGQII0q9w+74tIk7OZ1nV4WA/J58bnmqcejEc3V+e1dp9fKsWRJLQtXeqRhxDk2V+7Fr1YzasGKdz/bBQoKTF3v1/x2x0fV6oK7oeXNPY6prAb4qXSBKmryqK88232rGEfHT89+YcuaoKs4oad2Vwqn2UeVWXEEVaL92VkrgqQwHI8Gghkc4RWo6tc/rZS6g5JgAP78DuudHuzpv4nCr1r/31AX2esZYIrGa9YeqSiLaQMPP//fUbUrE1WzGy5BBsW1bDD5tb4VduBe+Ip3c/rDMY+fDs0sIBbefvWRkKJbH3Kp/i5VZLutmBM/nxoaI/6BJq+vho/5B8FL8P3ID1/Z1pTJtC2Ug2lC0E1B9EP8qiNSgOGp39dVVZwsGEzB8/eVsS81qmyYiiNF/32jkGYobWbp6ThLPzY/8dLUYhEgg3aKSr3Axsza8b/GrzSf+7qae27j+X/Db97eNxN3dnsBbmBA2RauPE03OELYKUNAGiubaB4YYotz2MLJCj7I9QqFwb1T0rzasjfg9UIfUJewt3W6xidmLzE7ZQ1/77gcZn9LFTuYX8Qqn8Jg1tpyxOCftY8hjJtRdd1nnMf90ZzRSDbl9dr9cL9ncFMJ54ZE6/sv1AFfM2Uo2pCsLJdzvDni4Bp7fV+sBRimp/q6qpuP0FXQRSyi8mQY7vNNSi0DTfAC9lG0819j10lxPkwjwNmTIOJHPBjrCT82kI3Z2p/hV9diRJK2lmGRvaBABLP//xOILnUIAAAAAAA='));equip.title='Equip '+(x?itemLabel(x):'suggestion');exclude.title='Exclude '+(x?itemLabel(x):'suggestion');equip.type=exclude.type='button';equip.disabled=!x||matching;exclude.disabled=!x||excluded.has(x?.id);equip.setAttribute('aria-label','Equip suggested '+slotNames[slot]+': '+(x?itemLabel(x):'None'));exclude.setAttribute('aria-label','Exclude suggested '+slotNames[slot]+': '+(x?itemLabel(x):'None'));equip.onclick=()=>{if(!equip.disabled)equipSuggested(p,m,slot)};exclude.onclick=()=>{if(exclude.disabled)return;excluded.add(x.id);included.delete(x.id);persistLists();if(lastSuggestionRun==='raid')runRaidUpgrade();else runScan(lastSuggestionRun==='path');};actions.append(equip,exclude);cell.append(actions);target.append(cell);
@@ -1059,23 +1096,46 @@ function draw(root,context){
  }
  let lastSuggestionRun=raidSaved.upgradeResult?.mode===raidMode.value?'raid':'scan';
  let emptyPreviewRendered=false;
- function clearComparison(){preview=null;if(!emptyPreviewRendered){renderSuggested();emptyPreviewRendered=true;}suggestedColumn.title='Click equipment to customize comparison';}
- function comparisonData(){if(!load.comparison){const data=structuredClone(load);delete data.comparison;data.comparisonFragments=structuredClone(fragmentUnlocks);if(preview){for(const slot of [...slots,...specSlots]){const x=previewItem(preview,slot);data[slot]=x?String(e.equipment.findIndex(y=>y.id===x.id&&y.version===x.version)):'';if(data[slot]==='-1')data[slot]=''}data.specEnabled=!!preview.gpSpec?.enabled;data.specStartCharge=preview.gpSpec?.startCharge??0;data.style=String(weaponStyles(preview.equipment.weapon).findIndex(st=>st.type===preview.style.type&&st.stance===preview.style.stance&&st.name===preview.style.name));data.dart=String(preview.equipment.weapon?.itemVars?.blowpipeDartId??data.dart??'');}load.comparison=data}return load.comparison}
+ function clearComparison(){preview=null;equipComparison.disabled=!load.comparison;if(!emptyPreviewRendered){renderSuggested();emptyPreviewRendered=true;}suggestedColumn.title='Click equipment to customize comparison';}
+ function comparisonFromPlayer(player){
+  const data=structuredClone(load);
+  delete data.comparison;
+  data.comparisonFragments=structuredClone(fragmentUnlocks);
+  if(!player)return data;
+  for(const slot of [...slots,...specSlots]){
+   const item=previewItem(player,slot);
+   const index=item?e.equipment.findIndex(candidate=>candidate.id===item.id&&candidate.version===item.version):-1;
+   data[slot]=index<0?'':String(index);
+  }
+  data.specEnabled=!!player.gpSpec?.enabled;
+  data.specStartCharge=player.gpSpec?.startCharge??0;
+  data.specStartEnergy=player.gpSpec?.startEnergy??data.specStartEnergy;
+  data.style=String(weaponStyles(player.equipment.weapon).findIndex(style=>style.type===player.style.type&&style.stance===player.style.stance&&style.name===player.style.name));
+  data.dart=String(player.equipment.weapon?.itemVars?.blowpipeDartId??'');
+  data.spellbook=player.gpMagic?.book??data.spellbook;
+  data.spell=player.gpMagic?.selection??data.spell;
+  return data;
+ }
+ function comparisonData(){return load.comparison??=comparisonFromPlayer(preview)}
  function refreshCompareFields(data){const options=weaponStyles(savedWeapon(data));compareStyle.replaceChildren(...options.map((st,i)=>{const o=el('option',st.name+' / '+st.type);o.value=String(i);return o}));compareStyle.value=String(weaponStyleIndex(savedWeapon(data),data.style));compareDart.value=data.dart??'';compareBook.value=data.spellbook||'standard';compareSpell.replaceChildren(...[['auto','Auto — best eligible spell'],['','None / built-in weapon spell'],...e.spells.map((sp,i)=>[String(i),sp]).filter(([,sp])=>sp.spellbook===compareBook.value&&sp.max_hit>0&&spellLevel(sp)<Infinity).map(([i,sp])=>[i,sp.name])].map(([v,n])=>{const o=el('option',n);o.value=v;return o}));compareSpell.value=data.spell??'auto';try{comparisonBuffPlayer=playerForSavedLoadout(activeId,data).player}catch{comparisonBuffPlayer=null}for(const {input,read} of compareChecks)input.checked=read(data)}
  function refreshManualComparison(updateRaid=true){const data=comparisonData();refreshCompareFields(data);persistState();const display={equipment:Object.fromEntries(slots.map(slot=>[slot,data[slot]==null||data[slot]===''?null:e.equipment[Number(data[slot])]])),gpSpec:{enabled:!!data.specEnabled,weapon:data.specWeapon?e.equipment[Number(data.specWeapon)]:null,shield:data.specShield?e.equipment[Number(data.specShield)]:null,ammo:data.specAmmo?e.equipment[Number(data.specAmmo)]:null},style:weaponStyles(savedWeapon(data))[weaponStyleIndex(savedWeapon(data),data.style)]};preview=display;renderSuggested(display,current?.m);compareStatus.textContent='';try{const result=playerForSavedLoadout(activeId,data);if(!result.player)throw Error(result.error);const m=targetFor(monsters[Number(boss.value)],load.reductions);const q=result.player;Object.assign(q,e.calculateEquipmentBonusesFromGear(q,m));if(!resolveMagic(e,q,m))throw Error('Choose a compatible spell');showComparison(q,m);if(loadoutEligibility(q.equipment,levels,requirementDatabase,/blowpipe/i.test(q.equipment.weapon?.name||'')?e.equipment.find(x=>x.id===Number(data.dart)):null).length)compareStatus.textContent='Hypothetical comparison: equipment requirements not met or unverified.'}catch(err){compareStatus.textContent='Comparison: '+err.message;if(current)displayMetrics(metricsFor(current.p,current.m));}if(updateRaid)refreshRaidComparison()}
  function restoreComparison(){if(load.comparison){refreshManualComparison(false);return}const cache=raidSaved.upgradeResult,idx=cache?.mode===raidMode.value?cache.ids.indexOf(activeId):-1;if(idx>=0){try{const q=structuredClone(cache.result.players[idx]),m=targetFor(monsters[Number(boss.value)],load.reductions);q.gpThrall=!!load.thrall;Object.assign(q,e.calculateEquipmentBonusesFromGear(q,m));if(resolveMagic(e,q,m)){showComparison(q,m);return}}catch{}}refreshCompareFields(load);}
 
- function* specProposals(p){
+ function* specProposals(p,raidAmmo){
   const base=p.gpSpec||{},weapon=base.weapon;const available=k=>(specItems[k]||[]).filter(x=>eligible(x)&&!excluded.has(x.id));
   for(const w of available('specWeapon')){
    if(w.id===weapon?.id)continue;
-   if(/blowpipe/i.test(w.name)){if(!p.equipment.weapon?.itemVars?.blowpipeDartId&& !/ dart$/i.test(base.ammo?.name||''))continue;const q=structuredClone(p);q.gpSpec={...base,enabled:true,weapon:w,ammo:/ dart$/i.test(base.ammo?.name||'')?base.ammo:null};yield q;continue;} // use existing darts, never propose them
-   const bolts=available('specAmmo').filter(x=>/bolts \(e\)$/i.test(x.name)&&e.ammoApplicability(w.id,x.id)===0);
-   const ammo=bolts.length?bolts:[null];
+   if(/blowpipe/i.test(w.name)){
+    const darts=raidAmmo?raidAmmo(w):[/ dart$/i.test(base.ammo?.name||'')?base.ammo:null];
+    for(const a of darts){if(!p.equipment.weapon?.itemVars?.blowpipeDartId&&!a)continue;const q=structuredClone(p);q.gpSpec={...base,enabled:true,weapon:w,ammo:a};yield q;}
+    continue;
+   }
+   const bolts=raidAmmo?[]:available('specAmmo').filter(x=>/bolts \(e\)$/i.test(x.name)&&e.ammoApplicability(w.id,x.id)===0);
+   const ammo=raidAmmo?[null,...raidAmmo(w)]:bolts.length?bolts:[null];
    for(const a of ammo){const q=structuredClone(p);q.gpSpec={...base,enabled:true,weapon:w,ammo:a};yield q;}
   }
   // Shield Bash is only a proposed switch, never a replacement to normal gear.
-  for(const shield of available('specShield').filter(x=>norm(x.name)==='rondache'&&x.id!==base.shield?.id&&x.id!==p.equipment.shield?.id)){
+  for(const shield of available('specShield').filter(x=>norm(x.name)==='rondache'&&x.id!==base.shield?.id&&(raidAmmo||x.id!==p.equipment.shield?.id))){
    const q=structuredClone(p);q.gpSpec={...base,enabled:true,shield,startCharge:20};yield q;
   }
  }
@@ -1109,7 +1169,7 @@ function draw(root,context){
   for(const r of invalid){const row=el('p');const a=el('a',itemLabel(r.item));a.href=wikiUrl(r.item.name);a.target='_blank';a.rel='noopener noreferrer';row.append(a,document.createTextNode(' — '+requirementMessage(r)));eligibilityOutput.append(row);}
  }else{current={p,m,dps:actualMetrics.dps};bestSetup.disabled=scan.disabled=route.disabled=false;}displayMetrics(actualMetrics); }catch(err){output.textContent=err.message}finally{raidBest.disabled=raidRoute.disabled=false;bestSetup.disabled=!monsters[Number(boss.value)]||!!monsters[Number(boss.value)]?.gpUnavailable;refreshSlots();refreshLoadoutThumbs();try{if(!context.gpWorker){refreshRaidComparison();restoreComparison();if(raidSaved.upgradeResult?.mode===raidMode.value&&lastSuggestionRun==='raid'&&renderedRaidResult!==raidSaved.upgradeResult)renderRaidResult(raidSaved.upgradeResult)}}catch(err){lastRaidTable=null;raidComparisonScroll.textContent='Raid comparison unavailable: '+err.message;}Object.assign(saved,{mode:mode.value,raid});Object.assign(raidSaved,{target:targetKey(monsters[Number(boss.value)]),mode:raidMode.value,inv:Number(inv.value),path:Number(path.value),party:Number(party.value),combat:Number(coxCombat.value),hp:Number(coxHP.value),mining:raidSaved.mining});if(raid==='toa')Object.assign(saved,{boss:Number(boss.value),inv:Number(inv.value),path:Number(path.value),party:Number(party.value)});persistState()}}
  async function runScan(sequential=false,independent=false){
- if(!independent&&!current)return;const independentMonster=independent?targetFor(monsters[Number(boss.value)],load.reductions):null;if(independent&&(!independentMonster||independentMonster.gpUnavailable))return;lastSuggestionRun=independent?'best':sequential?'path':'scan';delete load.comparison;clearComparison();if(current)displayMetrics(metricsFor(current.p,current.m));persistBudget();const token=++generation;let p=independent?playerForSavedLoadout(activeId,{thrall:load.thrall,spellbook:'standard',spell:'auto'}).player:structuredClone(current.p);if(independent){p.equipment=Object.fromEntries(slots.map(k=>[k,null]));p.gpSpec={enabled:false};p.gpExtras=[];p.gpMagic={book:'standard',selection:'auto'};p.style=weaponStyles(null)[0];Object.assign(p,e.calculateEquipmentBonusesFromGear(p,independentMonster));}const m=independent?independentMonster:current.m;const scores=new Map();function combatDps(q){optimizerBuffs(q,load,independent);if(!isStyleAllowed(m,q.style.type,q.equipment?.weapon)||norm(q.equipment.weapon?.name)==='dawnbringer'&&!(/verzik vitur/i.test(m.name)&&/phase 1/i.test(m.version))||!resolveMagic(e,q,m))return -Infinity;if(!q.gpSpec?.enabled&&!Object.values(m.inputs?.defenceReductions||{}).some(Boolean))return createRaidCalc(e,q,structuredClone(m)).getDps()+thrallDps(q,m);const sig=JSON.stringify([Object.values(q.equipment).map(x=>[x?.id,x?.itemVars]),q.style,q.spell?.name,q.prayers,q.buffs.potions,q.boosts,q.gpExtras,q.gpSpec]);if(scores.has(sig))return scores.get(sig);const v=encounterMetrics(e,q,m,{fast:true,withTtk:false,dpsOnly:true}).dps;if(scores.size<25000)scores.set(sig,v);return v;}let dps=combatDps(p);bestSetup.disabled=scan.disabled=route.disabled=true;raidBest.disabled=raidRoute.disabled=true;
+ if(!independent&&!current)return;const independentMonster=independent?targetFor(monsters[Number(boss.value)],load.reductions):null;if(independent&&(!independentMonster||independentMonster.gpUnavailable))return;lastSuggestionRun=independent?'best':sequential?'path':'scan';delete load.comparison;clearComparison();if(current)displayMetrics(metricsFor(current.p,current.m));persistBudget();const token=++generation;let p=independent?playerForSavedLoadout(activeId,{thrall:load.thrall,spellbook:'standard',spell:'auto'}).player:structuredClone(current.p);if(independent){p.equipment=Object.fromEntries(slots.map(k=>[k,null]));p.gpSpec={enabled:false};p.gpExtras=[];p.gpMagic={book:'standard',selection:'auto'};p.style=weaponStyles(null)[0];Object.assign(p,e.calculateEquipmentBonusesFromGear(p,independentMonster));}const m=independent?independentMonster:current.m;const scores=new Map();function combatDps(q){optimizerBuffs(q,load,independent);if(!isStyleAllowed(m,q.style.type)||norm(q.equipment.weapon?.name)==='dawnbringer'&&!(/verzik vitur/i.test(m.name)&&/phase 1/i.test(m.version))||!resolveMagic(e,q,m))return -Infinity;if(!q.gpSpec?.enabled&&!Object.values(m.inputs?.defenceReductions||{}).some(Boolean))return createRaidCalc(e,q,structuredClone(m)).getDps()+thrallDps(q,m);const sig=JSON.stringify([Object.values(q.equipment).map(x=>[x?.id,x?.itemVars]),q.style,q.spell?.name,q.prayers,q.buffs.potions,q.boosts,q.gpExtras,q.gpSpec]);if(scores.has(sig))return scores.get(sig);const v=encounterMetrics(e,q,m,{fast:true,withTtk:false,dpsOnly:true}).dps;if(scores.size<25000)scores.set(sig,v);return v;}let dps=combatDps(p);bestSetup.disabled=scan.disabled=route.disabled=true;raidBest.disabled=raidRoute.disabled=true;
  const progressBox=make('div','gp-search-progress'),progressHead=make('div','gp-progress-head'),progressPhase=el('span','Loading GE prices'),progressPercent=make('span','gp-progress-percent',''),progressBar=make('progress','gp-progress-bar');
  progressBox.setAttribute('aria-live','off');progressBar.max=100;progressBar.setAttribute('aria-label',sequential?'Upgrade path search progress':'Equipment search progress');
  progressHead.append(progressPhase,progressPercent);progressBox.append(progressHead,progressBar);report.replaceChildren(progressBox);
@@ -1269,7 +1329,18 @@ function draw(root,context){
   if(!active())return;report.replaceChildren(el('h3','Best Setup — owned gear + budget'));if(!best){report.append(el('p','No eligible complete setup found.'));return;}
   const spec=await optimizeSpecPreview(best.player,{score:q=>combatDps(q),price:buy,owned,budget:Math.max(0,setupCap-best.cost),active});if(!active())return;
   showComparison(spec.player,m);report.append(el('p',best.kind+' · '+best.value.toFixed(4)+' DPS before special attacks · '+best.cost.toLocaleString()+' GP in gear purchases'));
-  for(const r of [...byStyle.values()].sort((a,b)=>b.value-a.value)){const row=el('div');row.append(el('h4',r.kind+' — '+r.value.toFixed(4)+' DPS · '+r.cost.toLocaleString()+' GP'),itemControls(Object.values(r.player.equipment).filter(Boolean)));report.append(row);}
+  for(const result of [...byStyle.values()].sort((a,b)=>b.value-a.value)){
+   const row=el('div');
+   const compare=el('button','Compare');
+   compare.type='button';
+   compare.setAttribute('aria-label','Compare '+result.kind+' setup');
+   compare.onclick=()=>{
+    load.comparison=comparisonFromPlayer(result===best?spec.player:result.player);
+    refreshManualComparison();
+   };
+   row.append(el('h4',result.kind+' ? '+result.value.toFixed(4)+' DPS ? '+result.cost.toLocaleString()+' GP'),itemControls(Object.values(result.player.equipment).filter(Boolean)),compare);
+   report.append(row);
+  }
   specResultSummary(spec);return;
  }
  if(sequential){
@@ -1376,6 +1447,7 @@ function draw(root,context){
    });
    if(!answer||!active())return;
    raidJob=null;
+   if(answer.initializationError)throw Error(answer.initializationError);
    if(answer.error){
     report.textContent=answer.error;
    }else{
@@ -1393,12 +1465,19 @@ function draw(root,context){
    if(independent){if(!blank)throw Error('Could not create a fresh setup');ids=['best-setup-1'];players=[blank];}
    else for(const id of Object.keys(loadoutMeta)){const r=playerForSavedLoadout(id);if(r.player){ids.push(id);players.push(r.player)}else invalid.push(loadoutMeta[id].name+': '+r.error)}
    if(!players.length)throw Error('Equip at least one valid combat loadout before optimizing the raid.');
+   for(const p of players)p.gpSpec={enabled:false};
    // Avoid overweighting variants of the same encounter. Allow explicit
    // fight selection for optional rooms and alternate phases.
    const chosenTargets=monsters.filter((m,i)=>!m.gpUnavailable&&raidFightChecks[i]?.checked);
    if(!chosenTargets.length)throw Error('Select at least one encounter for the raid upgrade path.');
-   const targets=chosenTargets.map(base=>targetFor(base,targetKey(base)===specEncounterKey()?load.reductions:undefined));
-   const hp=targets.map(t=>Math.max(1,(Number(t.skills?.hp)||1)-(Number(t.gpStopHp)||0))),mean=hp.reduce((a,b)=>a+b,0)/hp.length,weights=targets.map((t,i)=>(weightMode.value==='hp'?hp[i]/mean:1)*(t.gpWeightScale??1)*(raidSaved.fightWeights?.[targetKey(chosenTargets[i])]??1));
+   const targets=chosenTargets.flatMap(base=>raidRecommendationPhases(base).map(phase=>{
+    const target=targetFor(base,targetKey(base)===specEncounterKey()?load.reductions:undefined,phase.mechanics);
+    return {...target,gpLabel:phase.label,gpRecommendationStyles:phase.styles,gpHpFraction:phase.hpFraction,
+     gpTimeWeight:raidSaved.fightWeights?.[targetKey(base)]??1};
+   }));
+   const hp=targets.map(t=>Math.max(1,(Number(t.inputs?.monsterCurrentHp)||Number(t.skills?.hp)||1)-(Number(t.gpStopHp)||0))*t.gpHpFraction);
+   const mean=hp.reduce((a,b)=>a+b,0)/hp.length;
+   const weights=targets.map((t,i)=>hp[i]*(weightMode.value==='hp'?hp[i]/mean:1)*t.gpTimeWeight);
    const base='https://prices.runescape.wiki/api/v1/osrs/';
    const rs=await Promise.all(['latest','mapping'].map(x=>fetch(base+x,{cache:'no-store'})));if(rs.some(x=>!x.ok))throw Error('Wiki GE prices unavailable.');
    const [latest,mapping]=await Promise.all(rs.map(r=>r.json()));if(!(await progress(.01,'Preparing candidate equipment')))return;
@@ -1410,19 +1489,35 @@ function draw(root,context){
     if(auxById(x.id))return named(x.name);
     if(norm(x.name)==='dawnbringer')return raid==='tob'?0:null;
     const fee=gloveCosts[norm(x.name)];if(fee!=null)return fee;
-    // Untradeable unlocks remain conditional; price is a fixed GP fee only.
-    if(unlock(x)&&!independent)return 0;return resolvePrice(x);
+    // Reward capes and defenders can be suggested as conditional unlocks.
+    if(unlock(x)&&(!independent||x.slot==='cape'||/^(?:rune|dragon) defender$/.test(norm(x.name))))return 0;return resolvePrice(x);
    };
-   const inventoryLimit=independent?switchLimit:28-reserved;
+   const inventoryLimit=switchLimit;
    const costOf=portfolio=>{
     const inventory=raidInventorySlots(portfolio,x=>canonicalId(x.id));
     if(inventory>inventoryLimit)return {cost:Infinity,inventory};
     return {...raidPortfolioCost(portfolio,{owned,price,canonical:x=>canonicalId(x.id),consumable:consumableItem,extraItem:auxById}),inventory};
    };
-   if(!Number.isFinite(costOf(players).cost))throw Error('Starting loadouts exceed inventory capacity. Reduce equipped switches or reserved slots.');
-   const pool=suggestedItems.filter(x=>eligible(x)&&!excluded.has(x.id)&&(raidEligible(x)||owned(x)||independent&&depth.value==='all')&&(owned(x)||consumableItem(x)||price(x)!==null&&price(x)<=cap));
+   if(!Number.isFinite(costOf(players).cost))throw Error('Starting loadouts exceed the gear-switch limit. Adjust the loadouts, switch limit, or reserved slots.');
+   const pool=suggestedItems.filter(x=>{
+    if(norm(x.name)==='rondache'||!eligible(x)||excluded.has(x.id))return false;
+    if(consumableItem(x)||owned(x))return true;
+    return (raidEligible(x)||independent&&depth.value==='all')&&price(x)!==null&&price(x)<=cap;
+   });
    const isEligibleGear=eligible;const ammoOptions=new Map();const ammoFor=w=>{const id=w?.id;if(!ammoOptions.has(id))ammoOptions.set(id,ammos.filter(x=>e.ammoApplicability(id,x.id)===0).sort((a,b)=>(b.bonuses?.ranged_str||0)-(a.bonuses?.ranged_str||0)));return ammoOptions.get(id)};const ammos=pool.filter(x=>x.slot==='ammo'&&!bannedAmmo(x)),darts=pool.filter(x=>/^(Adamant|Rune|Amethyst|Dragon) dart$/i.test(x.name));
-   const gearValue=(x,kind)=>{const b=x.bonuses||{},o=x.offensive||{};return kind==='Melee'?(b.str||0)*3+Math.max(o.stab||0,o.slash||0,o.crush||0):kind==='Ranged'?(b.ranged_str||0)*3+(o.ranged||0):((b.magic_str||0)*4+(o.magic||0));};
+   const gearValue=(x,kind,type)=>{const b=x.bonuses||{},o=x.offensive||{};return kind==='Melee'?(b.str||0)*3+(type?(o[type]||0):Math.max(o.stab||0,o.slash||0,o.crush||0)):kind==='Ranged'?(b.ranged_str||0)*3+(o.ranged||0):((b.magic_str||0)*4+(o.magic||0));};
+   function supportsRaidStyle(item,style,weapon){
+    if(item.slot==='weapon')return true;
+    const kind=combatKind(style),n=norm(item.name),b=item.bonuses||{};
+    if(item.slot==='ammo')return item.bonuses?.prayer>0||style.type==='ranged'&&e.ammoApplicability(weapon?.id,item.id)===0;
+    if(/^(?:elite )?void knight (?:top|robe|gloves)$/.test(n))return true;
+    const strength=kind==='Melee'?b.str:kind==='Ranged'?b.ranged_str:b.magic_str;
+    return strength>0||item.offensive?.[style.type]>0||kind==='Ranged'&&/ava.s |quiver/.test(n)||kind==='Magic'&&/^(?:tome of |elemental amulet|amulet of (?:air|water|earth|fire))/.test(n);
+   }
+   function gearQuality(p){
+    const kind=combatKind(p.style);
+    return Object.values(p.equipment).filter(Boolean).reduce((sum,item)=>sum+gearValue(item,kind,p.style.type),0);
+   }
    const sharedShortlist=combatModes.flatMap(kind=>{const types=kind==='Melee'?['stab','slash','crush']:kind==='Ranged'?['ranged']:['magic'];
     return slots.filter(s=>s!=='ammo').flatMap(slot=>{
      const group=pool.filter(x=>x.slot===slot&&(slot!=='weapon'||(e.getCombatStylesForCategory(x.category)||[]).some(st=>types.includes(st.type)))&&(slot==='weapon'||gearValue(x,kind)>0||/void|crystal|moon|salve|inquisitor/i.test(x.name)));
@@ -1435,10 +1530,13 @@ function draw(root,context){
      return depth.value==='all'?group:[...new Map([...top,...value,...tiers,...signature,...group.filter(owned)].map(x=>[x.id,x])).values()];
     });
    });const shortlists=players.map(()=>sharedShortlist);const complete=players.map(p=>independent?[...new Map([0,.25,.5,1].flatMap(f=>stylePackages(pool,p.equipment,x=>owned(x)?0:price(x),cap*f)).map(t=>[Object.values(t.gear).map(x=>x?.id).join(','),t])).values()]:stylePackages(pool,p.equipment,x=>owned(x)?0:price(x),cap));
+   const rangedNecks=pool.filter(x=>x.slot==='neck'&&gearValue(x,'Ranged')>0).sort((a,b)=>gearValue(b,'Ranged')-gearValue(a,'Ranged')||price(a)-price(b));
+   const rangedWeapons=[...new Map(sharedShortlist.filter(x=>x.slot==='weapon'&&(e.getCombatStylesForCategory(x.category)||[]).some(st=>st.type==='ranged')).map(x=>[x.id,x])).values()];
    const find=n=>pool.find(x=>norm(x.name)===n||norm(x.name)===n.replace(/^elite void (top|robe)$/,'elite void knight $1'));
-   function* moves(p,i,portfolio,full=true){
+   function* moves(p,i,portfolio,full=true,refining=false,paired=false){
     const kind=combatKind(p.style),types=kind==='Melee'?['stab','slash','crush']:kind==='Ranged'?['ranged']:['magic'];
-    const data=independent?blankData:loadouts[ids[i]],candidates=[...new Map([...shortlists[i],...(kind==='Ranged'?ammoFor(p.equipment.weapon).filter((x,j)=>j<2||/ruby|diamond/i.test(x.name)&&/\(e\)$/.test(x.name)):[]),...portfolio.flatMap(q=>Object.values(q.equipment)).filter(x=>x&&!excluded.has(x.id)&&eligible(x))].map(x=>[x.id,x])).values()];
+    const data=independent?blankData:loadouts[ids[i]], gear=refining?pool.filter(x=>x.slot!=='ammo'&&(!consumableItem(x))):shortlists[i]||sharedShortlist;
+    const candidates=[...new Map([...gear,...(kind==='Ranged'?ammoFor(p.equipment.weapon).filter((x,j)=>j<2||/ruby|diamond/i.test(x.name)&&/\(e\)$/.test(x.name)):[]),...portfolio.flatMap(q=>Object.values(q.equipment)).filter(x=>x&&!excluded.has(x.id)&&eligible(x))].map(x=>[x.id,x])).values()];
     function* configure(items,replacement=null){
      const q={...p,equipment:{...(replacement||p.equipment)}};for(const x of items)q.equipment[x.slot]=x;
      if(q.equipment.weapon?.isTwoHanded)q.equipment.shield=null;
@@ -1447,13 +1545,30 @@ function draw(root,context){
      let options=[q];if(items.some(x=>x.slot==='weapon')&&!styles.some(st=>st.type==='ranged'))q.equipment.ammo=null;
      if(items.some(x=>x.slot==='weapon'||x.slot==='ammo')&&styles.some(st=>st.type==='ranged')){
       if(/blowpipe/i.test(w?.name||''))options=darts.map(d=>{const r={...q,equipment:{...q.equipment}};r.equipment.ammo=null;r.equipment.weapon={...w,itemVars:{...w.itemVars,blowpipeDartId:d.id}};return r});
-      else{const a=ammoFor(w),best=[...new Map([...a.slice(0,2),...a.filter(x=>/ruby|diamond/i.test(x.name)&&/\(e\)$/.test(x.name))].map(x=>[x.id,x])).values()];options=(best.length?best:[null]).map(ammo=>({...q,equipment:{...q.equipment,ammo}}));}
+       else{const a=ammoFor(w),best=items.some(x=>x.slot==='ammo')?[q.equipment.ammo]:[...new Map([...a.slice(0,2),...a.filter(x=>/ruby|diamond/i.test(x.name)&&/\(e\)$/.test(x.name))].map(x=>[x.id,x])).values()];options=(best.length?best:[null]).map(ammo=>({...q,equipment:{...q.equipment,ammo}}));}
      }
      for(const r of options){
       const dart=/blowpipe/i.test(r.equipment.weapon?.name||'')?e.equipment.find(x=>x.id===r.equipment.weapon?.itemVars?.blowpipeDartId):null;
       if(/blowpipe/i.test(r.equipment.weapon?.name||'')&&!dart||Object.values(r.equipment).some(x=>x&&!isEligibleGear(x))||dart&&!isEligibleGear(dart))continue;
-      for(const st of styles){if(st.type==='ranged'&&e.ammoApplicability(w?.id,r.equipment.ammo?.id)===2)continue;if(st.type==='magic'&&isPowered(w)&&/cast/i.test(st.stance||'')&&r.gpMagic?.selection==='auto')continue;const candidate={...r,equipment:{...r.equipment},buffs:structuredClone(r.buffs),boosts:{...r.boosts},style:st};optimizerBuffs(candidate,data,independent);yield candidate;}
+      for(const st of styles){
+       if(st.type==='ranged'&&e.ammoApplicability(w?.id,r.equipment.ammo?.id)===2)continue;
+       if(st.type==='magic'&&isPowered(w)&&/cast/i.test(st.stance||'')&&r.gpMagic?.selection==='auto')continue;
+       if(independent&&!replacement&&items.some(item=>!supportsRaidStyle(item,st,w)))continue;
+       const equipment={...r.equipment};
+       if(independent)for(const slot of slots){if(equipment[slot]&&!supportsRaidStyle(equipment[slot],st,w))equipment[slot]=null;}
+       const candidate={...r,equipment,buffs:structuredClone(r.buffs),boosts:{...r.boosts},style:st};optimizerBuffs(candidate,data,independent);yield candidate;
+      }
      }
+    }
+    if(paired){
+     for(const weapon of rangedWeapons){
+      if(weapon.id===p.equipment.weapon?.id)continue;
+      // An expensive necklace can block an affordable weapon upgrade.
+      const left=cap-price(weapon);
+      const necks=new Set([1,.5,.15].flatMap(f=>rangedNecks.filter(neck=>price(neck)<=left*f).slice(0,2)));
+      for(const neck of necks)yield*configure([weapon,neck]);
+     }
+     return;
     }
     for(const item of candidates){if(item.id===p.equipment[item.slot]?.id&&item.slot!=='weapon'||item.slot==='shield'&&p.equipment.weapon?.isTwoHanded)continue;yield*configure([item]);}
     if(full)for(const {gear} of (complete[i]||complete[0]))yield*configure(Object.values(gear).filter(Boolean),gear);
@@ -1467,78 +1582,191 @@ function draw(root,context){
      const q=structuredClone(p);q.gpExtras=[...(q.gpExtras||[]).filter(id=>x.unlockKey||!id.startsWith('heart:')),x.id];applyBuffs(q,q.gpExtras,data,kind);yield q;
     }
    }
-   function evaluate(p,target,i){
-    if(!isStyleAllowed(target,p.style.type,p.equipment?.weapon)||norm(p.equipment.weapon?.name)==='dawnbringer'&&!(/verzik vitur/i.test(target.name)&&/phase 1/i.test(target.version)))return 0;
-    const q=structuredClone(p),spellScore={};Object.assign(q,e.calculateEquipmentBonusesFromGear(q,target));if(!resolveMagic(e,q,target,q.gpMagic,spellScore))return 0;
-    // Special attack switches are evaluated using the saved configuration.
-    const proposal=q.gpSpec;attachSpec(q,independent?blankData:loadouts[ids[i]]||{},target.gpTargetKey||targetKey(target));if(proposal)q.gpSpec={...q.gpSpec,enabled:proposal.enabled,weapon:proposal.weapon,shield:proposal.shield,ammo:proposal.ammo,startCharge:proposal.startCharge};
-    if(!q.gpSpec?.enabled&&!Object.values(target.inputs?.defenceReductions||{}).some(Boolean)){const dps=spellScore.dps??createRaidCalc(e,q,structuredClone(target)).getDps();return dps>0?dps+thrallDps(q,target):0}const direct=spellScore.dps??createRaidCalc(e,q,structuredClone(target)).getDps();if(!(direct>0))return 0;return encounterMetrics(e,q,target,{fast:true,withTtk:false,dpsOnly:true}).dps;
+   function* sharedMoves(portfolio){
+    if(portfolio.length<2)return;
+    for(const item of pool){
+     if(!['head','cape','neck','body','shield','legs','hands','feet','ring'].includes(item.slot))continue;
+     const compatible=portfolio.filter(p=>!(item.slot==='shield'&&p.equipment.weapon?.isTwoHanded)&&supportsRaidStyle(item,p.style,p.equipment.weapon));
+     if(compatible.length<2)continue;
+     yield portfolio.map(p=>compatible.includes(p)&&p.equipment[item.slot]?.id!==item.id?{...p,equipment:{...p.equipment,[item.slot]:item}}:p);
+    }
    }
-   const result=independent?await optimizeRaidBest({seed:blank,targets,evaluate,moves,costOf,budget:cap,maxSwitches:switchLimit,weights,depth:depth.value,progress:(f,label)=>progress(.02+.98*f,label)}):await optimizeRaid({players,targets,evaluate,moves,costOf,budget:cap,weights,combine:depth.value!=='normal',rounds:depth.value==='normal'?Math.min(14,Math.max(6,ids.length*4)):30,progress:(f,label)=>progress(.02+.98*f,label)});
+   function* pairedMoves(portfolio){
+    for(const [i,p] of portfolio.entries()){
+     if(p.style.type!=='ranged')continue;
+     for(const q of moves(p,i,portfolio,false,false,true))yield portfolio.map((player,j)=>i===j?q:player);
+    }
+   }
+   function evaluate(p,target,i,special=false){
+    if(!isRaidRecommendationStyleAllowed(target,p.style.type)||!isStyleAllowed(target,p.style.type)||norm(p.equipment.weapon?.name)==='dawnbringer'&&!(/verzik vitur/i.test(target.name)&&/phase 1/i.test(target.version)))return 0;
+    const q=structuredClone(p),spellScore={};Object.assign(q,e.calculateEquipmentBonusesFromGear(q,target));if(!resolveMagic(e,q,target,q.gpMagic,spellScore))return 0;
+    const proposal=q.gpSpec;
+    const data=independent?blankData:loadouts[ids[i]]||{};
+    attachSpec(q,{...data,specEnabled:false},target.gpTargetKey||targetKey(target));
+    if(special){
+     q.gpSpec={...q.gpSpec,...proposal};
+     const metrics=encounterMetrics(e,q,target,{fast:true,withTtk:false,dpsOnly:true});
+     return (proposal.shield?metrics.spec?.rondacheUses:metrics.spec?.weaponUses)>0?metrics.dps:0;
+    }
+    if(!q.gpSpec?.enabled&&!Object.values(target.inputs?.defenceReductions||{}).some(Boolean)){const dps=spellScore.dps??createRaidCalc(e,q,structuredClone(target)).getDps();return dps+thrallDps(q,target)}return encounterMetrics(e,q,target,{fast:true,withTtk:false,dpsOnly:true}).dps;
+   }
+   const result=independent?await optimizeRaidBest({seed:blank,targets,evaluate,moves,sharedMoves,pairedMoves,qualityOf:gearQuality,costOf,budget:cap,maxSwitches:switchLimit,weights,depth:depth.value,progress:(f,label)=>progress(.02+.98*f,label)}):await optimizeRaid({players,targets,evaluate,moves,costOf,budget:cap,weights,combine:depth.value!=='normal',rounds:depth.value==='normal'?Math.min(14,Math.max(6,ids.length*4)):30,progress:(f,label)=>progress(.02+.98*f,label)});
    if(independent&&result){ids=result.players.map((_,i)=>'best-setup-'+(i+1));players=result.players.map(()=>structuredClone(blank));}
    if(!result||!active())return;
-   for(let i=0;i<result.players.length;i++){const previous=result.players[i];const score=q=>targets.reduce((sum,target,j)=>sum+weights[j]*Math.max(0,evaluate(q,target,i)-Math.max(0,...result.vectors.filter((_,k)=>k!==i).map(v=>v[j]))),0);
-    const specResult=await optimizeSpecPreview(previous,{score,price,owned:x=>owned(x)||result.players.some(q=>[...Object.values(q.equipment),q.gpSpec?.weapon,q.gpSpec?.shield,q.gpSpec?.ammo].some(y=>y?.id===x.id)),budget:Math.max(0,cap-result.cost),active,allowed:q=>{const next=[...result.players];next[i]=q;return costOf(next).cost<=cap}});if(!active())return;
-    const next=[...result.players];next[i]=specResult.player;if(costOf(next).cost>cap)continue;result.players[i]=specResult.player;result.vectors[i]=targets.map(t=>evaluate(specResult.player,t,i));result.best=targets.map((_,j)=>Math.max(0,...result.vectors.map(v=>v[j])));Object.assign(result,costOf(result.players));
+   const specialGains=new Map();
+   const assignments=raidPhaseAssignments(result.vectors,result.best);
+   for(const [i,p] of result.players.entries()){
+    const phases=targets.map((target,j)=>({target,j})).filter(({j})=>assignments[j]===i);
+    if(!phases.length)continue;
+    const portfolio=q=>result.players.map((player,j)=>j===i?q:player);
+    const relevantWork=phases.map(({j})=>weights[j]);
+    const sustained=phases.map(({j})=>result.vectors[i][j]);
+    const baseline=raidCombatSeconds(sustained,relevantWork);
+    const shieldless={...p,equipment:{...p.equipment,shield:null}};
+    const shieldlessDps=phases.map(({target})=>evaluate(shieldless,target,i));
+    let rawShieldGain=0;
+    if(!p.equipment.weapon?.isTwoHanded){
+     for(const shield of pool.filter(x=>x.slot==='shield')){
+      const q={...p,equipment:{...p.equipment,shield}};
+      if(costOf(portfolio(q)).cost>cap)continue;
+      const dps=phases.map(({target},j)=>Math.max(shieldlessDps[j],evaluate(q,target,i)));
+      if(dps.some((d,j)=>d>0&&!(shieldlessDps[j]>0))){rawShieldGain=Infinity;break;}
+      rawShieldGain=Math.max(rawShieldGain,raidCombatSeconds(shieldlessDps,relevantWork)-raidCombatSeconds(dps,relevantWork));
+     }
+    }
+    const seed={...p,gpSpec:{singleSpecial:true}};
+    let winner=null,checked=0;
+    const proposals=specProposals(seed,w=>/blowpipe/i.test(w.name)
+     ?[null,...darts.slice().sort((a,b)=>(b.bonuses?.ranged_str||0)-(a.bonuses?.ranged_str||0)).slice(0,1)]
+     :(e.getCombatStylesForCategory(w.category)||[]).some(style=>style.type==='ranged')
+      ?ammoFor(w).filter((x,j)=>j<2||/ruby|diamond/i.test(x.name)&&/\(e\)$/.test(x.name)):[]);
+    for(const q of proposals){
+     if(++checked%12===0&&!(await progress(.99,'Comparing special attacks · setup '+(i+1))))return;
+     const cost=costOf(portfolio(q));if(cost.cost>cap)continue;
+     const dps=phases.map(({target},j)=>Math.max(sustained[j],evaluate(q,target,i,true)));
+     const gain=baseline-raidCombatSeconds(dps,relevantWork);
+     if(gain<=1e-6||q.gpSpec.shield&&gain<=rawShieldGain+1e-6)continue;
+     if(!winner||gain>winner.gain+1e-6||Math.abs(gain-winner.gain)<=1e-6&&cost.cost<winner.cost.cost)winner={q,gain,cost};
+    }
+    if(winner){
+     result.players[i]=winner.q;Object.assign(result,winner.cost);
+     const special=winner.q.gpSpec.weapon||winner.q.gpSpec.shield,id=canonicalId(special.id);
+     specialGains.set(id,(specialGains.get(id)||0)+winner.gain);
+    }
    }
-   const sum=v=>v.reduce((a,b,i)=>a+b*weights[i],0),ranked=[],rankItems=new Map(result.acquisitions);
+   const ranked=[],rankItems=new Map(result.acquisitions);
    for(const [i,p] of result.players.entries())for(const slot of [...slots,...specSlots]){const x=previewItem(p,slot);if(x&&x.id!==previewItem(players[i],slot)?.id&&!consumableItem(x)&&!rankItems.has(canonicalId(x.id)))rankItems.set(canonicalId(x.id),{item:x,cost:0})}
    for(const {item,cost} of rankItems.values()){
     const vs=result.players.map((player,i)=>{const q=structuredClone(player);let changed=false;for(const slot of slots){if(q.equipment[slot]&&canonicalId(q.equipment[slot].id)===canonicalId(item.id)){q.equipment[slot]=players[i].equipment[slot];changed=true;}}for(const slot of ['weapon','shield','ammo'])if(q.gpSpec?.[slot]&&canonicalId(q.gpSpec[slot].id)===canonicalId(item.id)){q.gpSpec[slot]=players[i].gpSpec?.[slot];changed=true}if(q.gpExtras?.includes(item.id)){q.gpExtras=q.gpExtras.filter(id=>id!==item.id);changed=true}if(!changed)return result.vectors[i];if(q.equipment.weapon?.isTwoHanded)q.equipment.shield=null;if(q.equipment.weapon?.id!==player.equipment.weapon?.id)q.style=players[i].style;optimizerBuffs(q,independent?blankData:loadouts[ids[i]],independent);return targets.map(t=>{try{return evaluate(q,t,i)}catch{return 0}})});
-    const gain=Math.max(0,sum(result.best)-sum(targets.map((_,j)=>Math.max(0,...vs.map(v=>v[j])))));ranked.push({item,cost,gain,rank:cost?gain*1e6/cost:1e6+gain});
+    const without=bestRaidVector(vs);
+    const coverage=result.best.filter((d,j)=>d>0&&!(without[j]>0)).length;
+    const gain=Math.max(0,raidCombatSeconds(without,weights)-raidCombatSeconds(result.best,weights.map((work,j)=>without[j]>0?work:0)))+(specialGains.get(canonicalId(item.id))||0);
+    ranked.push({item,cost,gain,coverage,rank:cost?gain*1e6/cost:1e6+gain});
    }
-   ranked.sort((a,b)=>b.rank-a.rank||b.gain-a.gain);
+   ranked.sort((a,b)=>b.coverage-a.coverage||b.rank-a.rank||b.gain-a.gain);
    const ammoPrices=Object.fromEntries(ammos.concat(darts).map(x=>[x.id,resolvePrice(x)])),ownedRecovery=e.equipment.filter(owned).map(x=>/assembler/i.test(x?.name||'')?.8:/accumulator/i.test(x?.name||'')?.72:/attractor/i.test(x?.name||'')?.6:0).filter(Boolean);
-   raidSaved.upgradeResult={coverageVersion:3,mode:raidMode.value,independent,switchLimit,reserved,ids,players,targets,result:{...result,acquisitions:undefined},ranked,cap,invalid,ammoPrices,ownedRecovery,weights};persistState();if(!context.gpWorker){renderRaidResult(raidSaved.upgradeResult);if(!load.comparison)restoreComparison();}
+   raidSaved.upgradeResult={scoring:'time',separateSpecials:true,styleMatched:true,mode:raidMode.value,independent,switchLimit,reserved,ids,players,targets,result:{...result,acquisitions:undefined},ranked,cap,invalid,ammoPrices,ownedRecovery,weights};persistState();if(!context.gpWorker){renderRaidResult(raidSaved.upgradeResult);if(!load.comparison)restoreComparison();}
 
   }catch(err){if(active())report.textContent=(independent?'Raid-wide Best Setup':'Raid upgrade path')+' failed: '+err.message}
   finally{if(active()){restoreRaidActions()}}
  }
 
- function renderRaidResult(snapshot){const {ids,players,targets,result,ranked,cap,invalid,ammoPrices,ownedRecovery,independent=false,switchLimit,reserved}=snapshot;renderedRaidResult=snapshot;
-   report.replaceChildren(el('h3',independent?'Raid-wide Best Setup':'Raid-wide gear upgrade path'),metricCards([['Budget',(cap/1e6).toFixed(2)+'m GP'],['Final purchases',(result.cost/1e6).toFixed(2)+'m GP'],['Remaining',((cap-result.cost)/1e6).toFixed(2)+'m GP'],[independent?'Encounters covered':'Encounters improved',result.best.filter((d,i)=>d>result.initial[i]+1e-7).length+' / '+targets.length]]));
-   const uncovered=targets.filter((t,j)=>!(result.best[j]>0));
-   if(uncovered.length)report.append(make('p','gp-warning','INCOMPLETE '+(independent?'SETUP':'COVERAGE')+' — no viable attack coverage for: '+uncovered.map(monsterLabel).join(', ')+'. Increase budget or switch allowance, enable eligible gear, or change selected encounters. This result is not a complete raid setup.'));
-   else report.append(el('p','All selected targets have positive attack coverage (mechanics and supplies still matter).'));
-   report.append(make('p','gp-muted','Bounded shared-budget search. Saved result from the most recent raid-wide search; regenerate after changing budget, encounter settings or gear. Required attack-style coverage takes priority over DPS in Best Setup. The objective then sums best DPS across selected encounters, using the selected HP and importance/uptime weights. Acquisitions are ranked by marginal loss in that sum if removed, divided by GP cost; synergy contributions can overlap. Only final purchases are counted once across all loadouts; ammo operating costs and resale are excluded. Untradeable unlocks are conditional. Phase DPS assumes sustained attack uptime, not a complete encounter timeline.'));
+ function renderRaidResult(snapshot){const {ids,players,targets,result,ranked,cap,invalid,ammoPrices,ownedRecovery,independent=false,switchLimit}=snapshot;renderedRaidResult=snapshot;
+   if(!snapshot.separateSpecials){report.textContent='Run the raid search again to get sustained-DPS setups and separate special attack recommendations.';return;}
+   if(independent&&!snapshot.styleMatched){report.textContent='Run Raid-wide Best Setup again to refresh the setup gear and phase assignments.';return;}
+   const timeScored=snapshot.scoring==='time';
+   const uncovered=targets.filter((_,j)=>!(result.best[j]>0));
+   const time=raidCombatSeconds(result.best,snapshot.weights);
+   const cards=[['Budget',(cap/1e6).toFixed(2)+'m GP'],['Final purchases',(result.cost/1e6).toFixed(2)+'m GP'],['Remaining',((cap-result.cost)/1e6).toFixed(2)+'m GP'],['Phases covered',(targets.length-uncovered.length)+' / '+targets.length]];
+   if(timeScored)cards.push([uncovered.length?'Covered phases only':'Estimated combat time',(time/60).toFixed(1)+' min']);
+   report.replaceChildren(el('h3',independent?'Raid-wide Best Setup':'Raid-wide gear upgrade path'),metricCards(cards));
+   if(uncovered.length)report.append(make('p','gp-warning','Uncovered phases: '+uncovered.map(monsterLabel).join(', ')+(independent?'  Check the budget, available styles and switch allowance.':'  Add a loadout for a missing style or run Raid-wide Best Setup.')));
+   report.append(make('p','gp-muted', timeScored
+    ?'Search prioritizes phase coverage, then weighted combat time. Time estimates use sustained DPS and approximate HP splits for some phases. Special attacks are evaluated after the equipment is chosen. Shared purchases are counted once.'
+    :'This saved result uses weighted DPS. Run the search again for phase coverage and time estimates.'));
    if(independent){
     report.append(el('p',result.players.length+' suggested loadout(s) · '+result.inventory+' / '+switchLimit+' gear-switch slots · '+(28-result.inventory)+' slots available for supplies.'));
-    const {setupIndex,items}=raidSwitchInventory(result.players,x=>canonicalId(x.id));
+    if(ranked.some(({item,cost})=>cost===0&&unlock(item)))report.append(make('p','gp-muted','Unowned reward gear requires the unlock listed in the purchase table.'));
+    const {setupIndex,items,sharedItems}=raidSwitchInventory(result.players,x=>canonicalId(x.id));
     const details=el('details');
     details.append(el('summary','Gear carried while wearing Setup '+(setupIndex+1)+' · '+items.length+' slots'));
     for(const item of items)details.append(el('p',itemLabel(item)));
     if(!items.length)details.append(el('p','No additional gear switches required.'));
     report.append(details);
+    if(sharedItems.length)report.append(make('p','gp-muted','Worn in every setup (0 switch slots): '+sharedItems.map(itemLabel).join(', ')));
    }else if(Number.isFinite(result.inventory)){
-    const allowance=reserved===undefined?' slots':' / '+(28-reserved)+' available slots';
+    const allowance=switchLimit===undefined?' slots':' / '+switchLimit+' allowed slots';
     report.append(el('p','Estimated switch inventory: '+result.inventory+allowance+'.'));
    }
    if(result.combinations)report.append(el('p','Search evaluated '+result.combinations.toLocaleString()+' shortlisted portfolios.'));
    if(invalid.length)report.append(make('p','gp-warning','Excluded loadouts: '+invalid.join('; ')));
-   const t=el('table'),h=el('tr');for(const n of ['Acquisition','Source','Cost (GP)','Overall DPS contribution','DPS / 1m GP'])h.append(el('th',n));t.append(h);
-   for(const {item,cost,gain,rank} of ranked){const tr=el('tr'),cell=el('td'),link=el('a',itemLabel(item));link.href=wikiUrl(item.name);link.target='_blank';cell.append(link);const exclude=el('button','Exclude');exclude.type='button';exclude.onclick=()=>{excluded.add(item.id);included.delete(item.id);persistLists();runRaidUpgrade(independent)};cell.append(exclude);tr.append(cell,el('td',item.source||unlock(item)||(norm(item.name)==='dawnbringer'?'Verzik phase 1 raid weapon':'Grand Exchange')),el('td',cost.toLocaleString()),el('td',gain.toFixed(4)),el('td',cost===0?'Free':rank.toFixed(4)));t.append(tr)}
-   report.append(el('h3',independent?'Equipment purchases and marginal DPS contribution':'Recommended items — overall DPS per million GP'),t);
-   const matrix=el('table'),mh=el('tr');for(const n of ['Encounter',independent?'Empty baseline':'Starting best DPS',...ids.map((id,i)=>independent?'Setup '+(i+1):loadoutMeta[id]?.name||id),independent?'Coverage':'Best change'])mh.append(el('th',n));matrix.append(mh);
-   for(const [j,target] of targets.entries()){const tr=el('tr');tr.append(el('th',monsterLabel(target)),el('td',result.initial[j].toFixed(4)));for(const v of result.vectors){const td=el('td',v[j].toFixed(4));if(result.best[j]>0&&Math.abs(v[j]-result.best[j])<1e-8)td.className='gp-best-dps';tr.append(td)}tr.append(el('td',result.initial[j]>0?((result.best[j]/result.initial[j]-1)*100).toFixed(1)+'%':result.best[j]>0?'New coverage':'UNCOVERED'));matrix.append(tr)}
-   report.append(el('h3','Recommended DPS by encounter'),matrix);
+   const t=el('table'),h=el('tr');for(const n of ['Acquisition','Source','Cost (GP)',timeScored?'Contribution':'Overall DPS contribution',timeScored?'Seconds / 1m GP':'DPS / 1m GP'])h.append(el('th',n));t.append(h);
+   for(const {item,cost,gain,rank,coverage} of ranked){const tr=el('tr'),cell=el('td'),link=el('a',itemLabel(item));link.href=wikiUrl(item.name);link.target='_blank';cell.append(link);const exclude=el('button','Exclude');exclude.type='button';exclude.onclick=()=>{excluded.add(item.id);included.delete(item.id);persistLists();runRaidUpgrade(independent)};cell.append(exclude);tr.append(cell,el('td',item.source||unlock(item)||(norm(item.name)==='dawnbringer'?'Verzik phase 1 raid weapon':'Grand Exchange')),el('td',cost.toLocaleString()),el('td',timeScored?(coverage?coverage+' phase(s) covered':gain.toFixed(1)+' s saved'):gain.toFixed(4)),el('td',cost===0?'Free':timeScored&&coverage?'—':rank.toFixed(timeScored?1:4)));t.append(tr)}
+   const assignments=raidPhaseAssignments(result.vectors,result.best);
+   const setupName=i=>independent?'Setup '+(i+1)+' · '+combatKind(result.players[i].style):loadoutMeta[ids[i]]?.name||ids[i];
+   const matrix=el('table'),mh=el('tr');
+   for(const name of ['Encounter',...(!independent?['Starting best DPS']:[]),...result.players.map((_,i)=>setupName(i)),independent?'Use this setup':'Best change'])mh.append(el('th',name));
+   matrix.append(mh);
+   for(const [j,target] of targets.entries()){
+    const tr=el('tr'),assigned=assignments[j];tr.append(el('th',monsterLabel(target)));
+    if(!independent)tr.append(el('td',result.initial[j].toFixed(4)));
+    for(const [i,v] of result.vectors.entries()){
+     const td=el('td',v[j]>0?v[j].toFixed(3):'—');if(i===assigned)td.className='gp-best-dps';tr.append(td);
+    }
+    const detail=independent?(assigned<0?'Uncovered':setupName(assigned)):result.initial[j]>0?((result.best[j]/result.initial[j]-1)*100).toFixed(1)+'%':assigned>=0?'New coverage':'—';
+    tr.append(el('td',detail));matrix.append(tr);
+   }
+   function setupGrid(p){
+    const grid=make('div','gp-mini-grid gp-raid-gear-grid');
+    for(const slot of slots){
+     const item=previewItem(p,slot),cell=make('div','gp-mini-cell');
+     cell.style.gridArea=slot;cell.title=slotNames[slot]+': '+(item?itemLabel(item):'Empty');
+     cell.setAttribute('role','img');cell.setAttribute('aria-label',cell.title);
+     cell.append(itemIcon(item,slot));grid.append(cell);
+    }
+    return grid;
+   }
+   const setupCards=make('div','gp-raid-setups');
+   report.append(el('h3','Gear suggestions'),setupCards);
    const recovery=x=>/assembler/i.test(x?.name||'')?.8:/accumulator/i.test(x?.name||'')?.72:/attractor/i.test(x?.name||'')?.6:0;
    const strongest=Math.max(0,...ownedRecovery,...result.players.map(q=>recovery(q.equipment.cape)));
    for(const [i,p] of result.players.entries()){
-    if(!independent&&!loadoutMeta[ids[i]])continue;const box=section(report,independent?'Setup '+(i+1)+' · '+combatKind(p.style):loadoutMeta[ids[i]].name,'gp-panel gp-lower');const changes=[...slots,...specSlots].filter(s=>previewItem(p,s)?.id!==previewItem(players[i],s)?.id||s==='weapon'&&p.equipment[s]?.itemVars?.blowpipeDartId!==players[i].equipment[s]?.itemVars?.blowpipeDartId);
+    if(!independent&&!loadoutMeta[ids[i]])continue;const box=section(setupCards,independent?'Setup '+(i+1)+' · '+combatKind(p.style):loadoutMeta[ids[i]].name,'gp-panel');
+    box.append(setupGrid(p));
+    const specialItems=p.gpSpec?.enabled?specSlots.filter(slot=>previewItem(p,slot)):[];
+    if(specialItems.length){
+     const special=make('div','gp-raid-gear-spec');special.append(el('span','Special attack: '+itemLabel(previewItem(p,specialItems[0]))));
+     for(const slot of specialItems){const item=previewItem(p,slot),icon=itemIcon(item,specSlotMap[slot]);icon.title=itemLabel(item);icon.setAttribute('role','img');icon.setAttribute('aria-label',slotNames[slot]+': '+icon.title);special.append(icon);}
+     box.append(special);
+    }else box.append(make('p','gp-muted','No beneficial special attack within the budget and switch limit.'));
     box.append(el('p',p.style.name+' / '+p.style.type+(p.gpExtras?.length?' · '+p.gpExtras.map(id=>auxById(id)?.name).join(', '):'')));
-    for(const s of changes){const x=previewItem(p,s),old=previewItem(players[i],s);box.append(el('p',slotNames[s]+': '+(old?itemLabel(old):'Empty')+' → '+(x?itemLabel(x):'Empty')))}
+    const assigned=targets.filter((_,j)=>assignments[j]===i);
+    if(assigned.length)box.append(el('p','Use for '+assigned.map(monsterLabel).join(', ')));
     if(p.style.type==='ranged'){
      const w=p.equipment.weapon,ammo=/blowpipe/i.test(w?.name||'')?e.equipment.find(x=>x.id===w.itemVars?.blowpipeDartId):e.ammoApplicability(w?.id,p.equipment.ammo?.id)===0?p.equipment.ammo:null;
      if(ammo){const unit=ammoPrices[ammo.id]??null,shot=unit==null?null:unit*(1-strongest);box.append(el('p','Ammunition: '+itemLabel(ammo)+' · '+(shot==null?'Price unavailable':shot.toFixed(2)+' GP/shot · '+Math.round(shot*1000).toLocaleString()+' GP/1,000 shots')+' ('+Math.round(strongest*100)+'% assumed Ava recovery; operating expense)'))}
     }
-    box.append(el('p','Additional rune, charge and degradation allowance: '+Math.max(0,Number(operating.value)||0).toLocaleString()+' GP/1,000 attacks (manual estimate; not included in purchase budget).'));if(!changes.length)box.append(el('p','No equipment changes.'));
-    const b=el('button',independent?'Create loadout from setup':'Equip suggested loadout');b.type='button';b.onclick=()=>{let id=ids[i];if(independent){do{id='loadout-'+(saved.nextLoadoutId=(Number(saved.nextLoadoutId)||0)+1)}while(Object.hasOwn(loadoutMeta,id));loadoutMeta[id]={name:nextName('Raid setup '+(i+1)+' '+combatKind(p.style))};loadouts[id]={spellbook:p.gpMagic?.book||'standard',spell:p.gpMagic?.selection??'auto',thrall:!!p.gpThrall};}const data=loadouts[id];for(const s of [...slots,...specSlots]){const x=previewItem(p,s),n=x?e.equipment.findIndex(y=>y.id===x.id&&y.version===x.version):-1;data[s]=n<0?'':String(n)}data.specEnabled=!!p.gpSpec?.enabled;data.specStartCharge=p.gpSpec?.startCharge??0;data.style=String((e.getCombatStylesForCategory(p.equipment.weapon?.category||e.EquipmentCategory.NONE)||[]).findIndex(st=>st.name===p.style.name&&st.stance===p.style.stance&&st.type===p.style.type));if(p.equipment.weapon?.itemVars?.blowpipeDartId)data.dart=String(p.equipment.weapon.itemVars.blowpipeDartId);persistState();delete data.comparison;switchLoadout(id)};box.append(b);
+    const b=el('button',independent?'Create loadout from setup':'Equip suggested loadout');b.type='button';b.onclick=()=>{let id=ids[i];if(independent){do{id='loadout-'+(saved.nextLoadoutId=(Number(saved.nextLoadoutId)||0)+1)}while(Object.hasOwn(loadoutMeta,id));loadoutMeta[id]={name:nextName('Raid setup '+(i+1)+' '+combatKind(p.style))};loadouts[id]={spellbook:p.gpMagic?.book||'standard',spell:p.gpMagic?.selection??'auto',thrall:!!p.gpThrall};}const data=loadouts[id];for(const s of [...slots,...specSlots]){const x=previewItem(p,s),n=x?e.equipment.findIndex(y=>y.id===x.id&&y.version===x.version):-1;data[s]=n<0?'':String(n)}data.specEnabled=!!p.gpSpec?.enabled;data.specSingle=!!p.gpSpec?.singleSpecial;data.specStartCharge=p.gpSpec?.startCharge??0;data.style=String((e.getCombatStylesForCategory(p.equipment.weapon?.category||e.EquipmentCategory.NONE)||[]).findIndex(st=>st.name===p.style.name&&st.stance===p.style.stance&&st.type===p.style.type));if(p.equipment.weapon?.itemVars?.blowpipeDartId)data.dart=String(p.equipment.weapon.itemVars.blowpipeDartId);persistState();delete data.comparison;switchLoadout(id)};box.append(b);
    }
-   
+   if(independent&&result.alternative){
+    const alternative=result.alternative,altAssignments=raidPhaseAssignments(alternative.vectors,alternative.best);
+    const gap=raidCombatSeconds(alternative.best,snapshot.weights)-time;
+    const details=el('details'),cards=make('div','gp-raid-setups');
+    details.append(el('summary','Fewer switches · '+alternative.inventory+' slots · '+Math.max(0,gap).toFixed(1)+' s slower'),el('p','Estimated equipment purchases '+(alternative.cost/1e6).toFixed(2)+'m GP. This alternative uses sustained attacks.'),cards);
+    for(const [i,p] of alternative.players.entries()){
+     const card=section(cards,'Setup '+(i+1)+' · '+combatKind(p.style),'gp-panel');
+     const assigned=targets.filter((_,j)=>altAssignments[j]===i);
+     card.append(setupGrid(p),el('p','Use for '+assigned.map(monsterLabel).join(', ')));
+    }
+    report.append(details);
+   }
+   report.append(el('h3',timeScored?'Equipment purchases and raid contribution':'Equipment purchases and marginal DPS contribution'),t,el('h3','Recommended DPS by encounter'),matrix);
+   report.append(make('p','gp-muted','Additional rune, charge and degradation allowance: '+Math.max(0,Number(operating.value)||0).toLocaleString()+' GP/1,000 attacks (manual estimate; not included in purchase budget).'));
  }
  raidRoute.onclick=()=>runRaidUpgrade(false);raidBest.onclick=()=>runRaidUpgrade(true);
  bestSetup.onclick=()=>runScan(false,true);scan.onclick=()=>runScan(false);route.onclick=()=>runScan(true);
  for(const [slot,x] of Object.entries(controls))x.onchange=()=>{if(slot==='weapon'){delete load.style;styles()}calc()};for(const x of [style,spell,dart,...Object.values(reductions),specToggle,startEnergy,startCharge,defenceCap,regenTicksInput,incomingHits,mitigated])x.onchange=calc;for(const x of [inv,path,party,coxCombat,coxHP]){x.oninput=()=>{refreshBossStats()};x.onchange=()=>{commitRaidSettings();renderTargetMechanics();calc()}}commitRaidSettings();renderTargetMechanics();styles();calc();
+ if(context.gpWorker)return runRaidUpgrade;
 }
 
 export const cataloguePolicy={raidEligible,bannedAmmo};

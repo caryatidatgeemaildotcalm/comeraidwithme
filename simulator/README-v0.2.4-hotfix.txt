@@ -1,0 +1,1 @@
+CPU morph diagnostic hotfix: source animation mixers remain unchanged; each rendered mesh receives float positions computed using Three.js Mesh.getVertexPosition, with normals recomputed. No GPU morph attributes are submitted. Browser visual validation pending; this isolates GPU morph processing, not asset authoring defects. Existing gameplay unchanged.

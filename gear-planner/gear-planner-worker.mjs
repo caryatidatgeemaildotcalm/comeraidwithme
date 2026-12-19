@@ -17,18 +17,20 @@ class Elem{
 }
 
 globalThis.onmessage=async ({data})=>{
+ let initialized=false;
  try{
  const initial=JSON.parse(data.state);if(initial.raidSettings?.[data.raid])delete initial.raidSettings[data.raid].upgradeResult;const store=new Map([['osrs-gear-planner-v1',JSON.stringify(initial)]]);
  globalThis.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
  globalThis.document={createElement:t=>new Elem(t),createTextNode:t=>new Elem('#text',t)};
  const {mount}=await import('./gear-planner.mjs');
- const root=new Elem('div');await mount(root,{...data.context,gpWorker:true});
- const run=root.find(x=>x.tagName==='button'&&x.textContent===(data.independent?'Raid-wide Best Setup':'Generate raid-wide upgrade path'));
- if(!run)throw Error('Worker initialization failed');
- await run.onclick();
+ const root=new Elem('div');
+ const run=await mount(root,{...data.context,raid:data.raid,gpWorker:true});
+ if(typeof run!=='function')throw Error('Raid optimizer did not initialize');
+ initialized=true;
+ await run(data.independent);
  const state=JSON.parse(store.get('osrs-gear-planner-v1'));
  const result=state.raidSettings?.[data.raid]?.upgradeResult;
  if(!result)throw Error(root.find(x=>x.className==='gp-report')?.textContent||'No result');
  globalThis.postMessage({result});
- }catch(error){globalThis.postMessage({error:error.message})}
+ }catch(error){globalThis.postMessage(initialized?{error:error.message}:{initializationError:error.message})}
 };

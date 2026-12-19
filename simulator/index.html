@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulator Lobby | ComeRaidWithMe</title>
+<link rel="stylesheet" href="combat-ui.css">
+<link rel="stylesheet" href="inventory-ui.css">
+<link rel="stylesheet" href="../boss-atlas/styles.css">
+<main class="lobby">
+ <a href="../index.html">← ComeRaidWithMe</a>
+ <h1>PvM Simulator</h1>
+ <label>Starting loadout <select id="loadout"><option value="">Practice equipment</option></select></label>
+ <label>Carry switches from <select id="switches"><option value="">None</option></select></label>
+ <details id="practiceStats"><summary>Combat stats</summary><label><input id="manualCombatStats" type="checkbox"> Override for this fight</label><div id="combatStatInputs"></div></details>
+ <div class="lobby-setup">
+ <section aria-labelledby="gearHeading">
+  <h2 id="gearHeading">Gear selector</h2>
+  <div id="startingGearItems" class="lobby-gear"></div>
+  <dialog id="gearPicker" aria-labelledby="gearPickerTitle">
+   <form method="dialog"><button>Close</button></form>
+   <h3 id="gearPickerTitle"></h3>
+   <label>Search equipment <input id="gearSearch" type="search" autocomplete="off"></label>
+   <button id="emptyGearSlot" type="button">Empty slot</button>
+   <div id="gearStyleFilters" role="group" aria-label="Filter equipment by combat style">
+    <label><input type="checkbox" value="Melee" checked> Melee</label>
+    <label><input type="checkbox" value="Ranged" checked> Ranged</label>
+    <label><input type="checkbox" value="Magic" checked> Magic</label>
+   </div>
+   <p id="gearMatchCount" role="status"></p>
+   <div id="gearChoices"></div>
+  </dialog>
+  <div class="preset-controls">
+   <label>Gear preset <select id="gearPreset"></select></label>
+   <button id="loadGearPreset" type="button">Load gear</button>
+   <label>Preset name <input id="gearPresetName" maxlength="40" autocomplete="off"></label>
+   <button id="saveGearPreset" type="button">Save gear</button>
+  </div>
+  <p id="gearStatus" role="status"></p>
+ </section>
+ <section class="inventory-setup" aria-labelledby="inventoryHeading">
+  <h2 id="inventoryHeading">Starting inventory</h2>
+  <div class="preset-controls">
+   <label>Saved preset <select id="inventoryPreset"><option value="">Choose a preset</option></select></label>
+   <button id="loadPreset" type="button" disabled>Load</button>
+   <label>Preset name <input id="presetName" maxlength="40" autocomplete="off"></label>
+   <button id="savePreset" type="button">Save</button>
+  </div>
+  <p>Pick a slot, then choose an item to fill it and advance. Hold Ctrl to drag items between slots.</p>
+  <div class="inventory-editor">
+   <div class="inventory-panel"><div class="inventory" id="inventorySlots" aria-label="Starting inventory slots"></div></div>
+   <div class="inventory-picker">
+    <div class="inventory-picker-header">
+     <h3 id="editSlot">Slot 1</h3>
+     <button id="clearInventoryItem" type="button">Empty slot</button>
+     <button id="clearInventory" type="button">Clear inventory</button>
+     <button id="resetInventory" type="button">Restore starter inventory</button>
+    </div>
+    <label>Search all items <input id="inventorySearch" type="search" autocomplete="off"></label>
+    <div class="inventory-categories" role="group" aria-label="Common items">
+     <button type="button" data-item-category="food" aria-pressed="true">Food</button>
+     <button type="button" data-item-category="potions" aria-pressed="false">Potions</button>
+     <button type="button" data-item-category="equipment" aria-pressed="false">Equipment</button>
+     <button type="button" data-item-category="runes" aria-pressed="false">Runes</button>
+    </div>
+    <label id="runeCountLabel" hidden>Runes per stack <input type="number" id="runeCount" min="1" max="2147483647" step="1" value="1000"></label>
+    <label id="doseLabel" hidden>Doses <select id="inventoryDoses"><option>1</option><option>2</option><option>3</option><option selected>4</option></select></label>
+    <p id="inventoryMatches" role="status" hidden></p>
+    <div id="inventoryChoices" class="inventory-choices" aria-label="Items to add"></div>
+   </div>
+  </div>
+  <p id="inventoryStatus" role="status"></p>
+ </section>
+ </div>
+ <div class="encounters ba" id="bossTiles">
+  <a href="./arena.html?encounter=mole" data-encounter="mole"><strong>Giant Mole</strong></a>
+  <a href="./arena.html?encounter=jad" data-encounter="jad"><strong>TzTok-Jad</strong></a>
+  <fieldset class="gauntlet-kit">
+   <legend>Hunllef equipment</legend>
+   <label>Starting perfected weapon <select id="crystalWeapon"><option value="bow">Bow</option><option value="staff">Staff</option><option value="halberd">Halberd</option></select></label>
+   <label>Perfected weapon switch <select id="crystalSwitch"><option value="staff">Staff</option><option value="bow">Bow</option><option value="halberd">Halberd</option></select></label>
+   <label>Armour tier <select id="crystalArmour"><option value="none">None</option><option value="basic">Basic</option><option value="attuned" selected>Attuned</option><option value="perfected">Perfected</option></select></label>
+  </fieldset>
+  <a href="./arena.html?encounter=hunllef" data-encounter="hunllef"><strong>Crystalline Hunllef</strong></a>
+  <a href="./arena.html?encounter=corrupted-hunllef" data-encounter="corrupted-hunllef"><strong>Corrupted Hunllef</strong></a>
+  <a href="./arena.html?encounter=blood-moon" data-encounter="blood-moon"><strong>Blood Moon</strong></a>
+  <a href="./arena.html?encounter=blue-moon" data-encounter="blue-moon"><strong>Blue Moon</strong></a>
+  <a href="./arena.html?encounter=eclipse-moon" data-encounter="eclipse-moon"><strong>Eclipse Moon</strong></a>
+  <a href="./arena.html?encounter=mad-angel" data-encounter="mad-angel"><strong>Mad Angel</strong></a>
+  <a href="./arena.html?encounter=araxxor" data-encounter="araxxor"><strong>Araxxor</strong></a>
+  <a href="./arena.html?encounter=cerberus" data-encounter="cerberus"><strong>Cerberus</strong></a>
+  <a href="./arena.html?encounter=vorkath" data-encounter="vorkath"><strong>Vorkath</strong></a>
+  <a href="./arena.html?encounter=obor" data-encounter="obor"><strong>Obor</strong></a>
+  <a href="./arena.html?encounter=corporeal-beast" data-encounter="corporeal-beast"><strong>Corporeal Beast</strong></a>
+  <a href="./arena.html?encounter=brutus" data-encounter="brutus"><strong>Brutus</strong></a>
+  <a href="./arena.html?encounter=scurrius" data-encounter="scurrius"><strong>Scurrius</strong></a>
+  <a href="./arena.html?encounter=sarachnis" data-encounter="sarachnis"><strong>Sarachnis</strong></a>
+ </div>
+ <a href="./asset-viewer.html">Native Cache Explorer</a>
+</main>
+<script type="module" src="./lobby.mjs"></script>
+</html>

@@ -1,0 +1,368 @@
+@font-face {
+ font-family:SdkPlain;
+ src:url('./assets/sdk-ui/fonts/RuneScape-Plain-11.woff2') format('woff2');
+ font-display:swap;
+}
+
+.game { --tab-scale:1; --map-scale:1; --panel-left:auto; --panel-right:auto; --panel-top:auto; }
+.game > .hud {
+ position:absolute;
+ inset:0;
+ width:auto;
+ height:auto;
+ display:block;
+ overflow:visible;
+ background:none;
+ border:0;
+ pointer-events:none;
+ font:calc(16px * var(--ui)) SdkPlain, sans-serif;
+}
+.game .hud .tabs {
+ position:absolute;
+ inset:0;
+ height:auto;
+ display:block;
+ background:none;
+ border:0;
+ pointer-events:none;
+}
+.game .tabs .sdk-tab {
+ position:absolute;
+ width:calc(33px * var(--tab-scale));
+ height:calc(36px * var(--tab-scale));
+ padding:0;
+ pointer-events:auto;
+ border:0;
+ border-radius:0;
+ background:none;
+}
+.game .tabs .sdk-tab img {
+ display:block;
+ width:100%;
+ height:100%;
+ filter:none;
+}
+.game .tabs .sdk-tab:disabled { opacity:.52; }
+.game .tabs .sdk-tab[aria-pressed=true] { outline:calc(2px * var(--tab-scale)) solid #65c54ba8; outline-offset:-2px; }
+.game .tabs .sdk-tab:hover:not(:disabled) { filter:brightness(1.12); }
+.game .hud section[data-panel] {
+ --panel-art:url('./assets/sdk-ui/images/panels/inventory.png');
+ position:absolute;
+ inset:var(--panel-top) auto auto var(--panel-right);
+ width:calc(204px * var(--ui));
+ height:calc(275px * var(--ui));
+ padding:calc(8px * var(--ui));
+ overflow:auto;
+ margin:0;
+ background:var(--panel-art) center/100% 100% no-repeat;
+ image-rendering:pixelated;
+ pointer-events:auto;
+}
+.game[data-panel-side=left] .hud section[data-panel] { left:var(--panel-left); }
+.game .hud section[data-panel=equipment] { --panel-art:url('./assets/sdk-ui/images/panels/equipment.png'); }
+.game .hud section[data-panel=inventory],
+.game .hud section[data-panel=equipment],
+.game .hud section[data-panel=combat],
+.game .hud section[data-panel=prayer] { padding:0; overflow:hidden; }
+
+.game .inventory button.item-pressed { opacity:.4; }
+.game .equipment { position:absolute; inset:0; display:block; padding:0; }
+.game .equipment div {
+ position:absolute;
+ left:calc(var(--slot-x) * var(--ui));
+ top:calc(var(--slot-y) * var(--ui));
+ width:calc(36px * var(--ui));
+ height:calc(36px * var(--ui));
+ border:0;
+ background:none;
+}
+.game .equipment div.occupied { background:url('./assets/sdk-ui/images/interface/equipment_spot_used.png') center/100% 100%; }
+.game .equipment small,.game .equipment div span:not(.item-icon) { display:none; }
+.equipment [data-slot=head] { --slot-x:84px; --slot-y:11px; }
+.equipment [data-slot=cape] { --slot-x:43px; --slot-y:50px; }
+.equipment [data-slot=neck] { --slot-x:84px; --slot-y:50px; }
+.equipment [data-slot=ammo] { --slot-x:124px; --slot-y:50px; }
+.equipment [data-slot=weapon] { --slot-x:28px; --slot-y:89px; }
+.equipment [data-slot=body] { --slot-x:84px; --slot-y:89px; }
+.equipment [data-slot=shield] { --slot-x:140px; --slot-y:89px; }
+.equipment [data-slot=legs] { --slot-x:84px; --slot-y:129px; }
+.equipment [data-slot=hands] { --slot-x:28px; --slot-y:169px; }
+.equipment [data-slot=feet] { --slot-x:84px; --slot-y:169px; }
+.equipment [data-slot=ring] { --slot-x:140px; --slot-y:169px; }
+#loadoutSettings { position:absolute; left:calc(14px * var(--ui)); bottom:calc(12px * var(--ui)); }
+
+#prayers {
+ position:absolute;
+ left:calc(10px * var(--ui));
+ top:calc(16px * var(--ui));
+ grid-template:repeat(5,calc(37px * var(--ui)))/repeat(5,calc(36.8px * var(--ui)));
+ grid-auto-rows:calc(37px * var(--ui));
+ gap:0;
+ margin:0;
+}
+#prayers button { min-height:0; padding:0; }
+#prayers button img { width:calc(32px * var(--ui)); height:calc(32px * var(--ui)); }
+#prayers button[data-highlight]:not([data-highlight=off])::before {
+ content:"";
+ position:absolute;
+ top:50%;
+ left:50%;
+ width:calc(31px * var(--ui));
+ aspect-ratio:1;
+ border-radius:50%;
+ transform:translate(-50%,-50%);
+ background:#d8bb72;
+}
+#prayers button[data-highlight=queued-on]::before { opacity:.7; }
+#prayers button[data-highlight=queued-off]::before { opacity:.3; }
+#prayers button[data-highlight=active]::before { opacity:1; }
+.game .hud section[data-sdk-prayers=true] { --panel-art:url('./assets/sdk-ui/images/panels/prayer.png'); }
+.game [data-sdk-prayers=true] #prayers button[data-highlight=off] img { visibility:hidden; }
+.game [data-sdk-prayers=true] #prayers button:disabled { background:#0006; border-radius:50%; }
+#prayerPoints {
+ position:absolute;
+ bottom:calc(10px * var(--ui));
+ right:calc(12px * var(--ui));
+ color:#ff9700;
+}
+.game [data-sdk-prayers=true] #prayerPoints {
+ left:calc(92px * var(--ui));
+ right:auto;
+ top:calc(244px * var(--ui));
+ bottom:auto;
+ width:calc(54px * var(--ui));
+ height:calc(20px * var(--ui));
+ line-height:calc(20px * var(--ui));
+ background:#463d2b;
+}
+
+#weaponName {
+ position:absolute;
+ top:calc(14px * var(--ui));
+ left:0;
+ right:0;
+ text-align:center;
+ margin:0;
+ font-size:calc(21px * var(--ui));
+ color:#ff9700;
+ text-shadow:1px 1px #000;
+}
+.game .attack-styles {
+ position:absolute;
+ top:calc(45px * var(--ui));
+ left:calc(25px * var(--ui));
+ grid-template-columns:repeat(2,calc(70px * var(--ui)));
+ gap:calc(9px * var(--ui)) calc(10px * var(--ui));
+}
+.game .attack-styles button,.game #autoRetaliate,.game #combatSpecial {
+ padding:0;
+ border:0;
+ border-radius:0;
+ background-size:100% 100%;
+ color:#ff9700;
+ text-shadow:1px 1px #000;
+}
+.game .attack-styles button { min-height:calc(46px * var(--ui)); background-image:url('./assets/sdk-ui/images/attackstyles/interface/attack_style_button.png'); }
+.game .attack-styles button img { display:block; margin:auto; width:calc(25px * var(--ui)); height:calc(25px * var(--ui)); object-fit:contain; }
+.game .attack-styles button[aria-pressed=true] { background-image:url('./assets/sdk-ui/images/attackstyles/interface/attack_style_button_highlighted.png'); }
+.game .attack-styles button:hover,.game #autoRetaliate:hover,.game #combatSpecial:hover { filter:brightness(1.12); }
+.game #autoRetaliate,.game #combatSpecial {
+ position:absolute;
+ left:calc(25px * var(--ui));
+ width:calc(150px * var(--ui));
+}
+.game #autoRetaliate {
+ top:calc(155px * var(--ui));
+ height:calc(46px * var(--ui));
+ background-image:url('./assets/sdk-ui/images/attackstyles/interface/auto_retal_button.png');
+}
+.game #autoRetaliate[aria-pressed=true] { background-image:url('./assets/sdk-ui/images/attackstyles/interface/auto_retal_button_highlighted.png'); }
+.game #combatSpecial {
+ top:calc(210px * var(--ui));
+ height:calc(26px * var(--ui));
+ background:url('./assets/sdk-ui/images/attackstyles/interface/special_attack_background.png') center/100% 100%;
+ isolation:isolate;
+ color:#fff;
+}
+#combatSpecial::before {
+ content:"";
+ position:absolute;
+ inset:23% 2%;
+ background:linear-gradient(to right,#397d3b var(--special-fill,0%),#730606 var(--special-fill,0%));
+ z-index:-1;
+}
+#combatSpecial[aria-pressed=true] { color:#ff0; }
+#stats { position:absolute; bottom:calc(8px * var(--ui)); inset-inline:calc(8px * var(--ui)); text-align:center; }
+
+.game .resource-orbs {
+ top:0;
+ right:0;
+ width:calc(210px * var(--map-scale));
+ height:calc(180px * var(--map-scale));
+ display:block;
+ pointer-events:none;
+}
+.game .resource-orbs #minimap {
+ position:absolute;
+ left:calc(52px * var(--map-scale));
+ top:calc(8px * var(--map-scale));
+ width:calc(152px * var(--map-scale));
+ height:calc(152px * var(--map-scale));
+ border-radius:50%;
+ image-rendering:pixelated;
+ touch-action:auto;
+}
+.minimap-border {
+ position:absolute;
+ left:calc(28px * var(--map-scale));
+ top:0;
+ width:calc(182px * var(--map-scale));
+ height:calc(166px * var(--map-scale));
+ image-rendering:pixelated;
+}
+.minimap-xp {
+ position:absolute;
+ left:0;
+ top:calc(26px * var(--map-scale));
+ width:calc(27px * var(--map-scale));
+ height:calc(27px * var(--map-scale));
+ image-rendering:pixelated;
+ opacity:.65;
+}
+#faceNorth {
+ position:absolute;
+ top:calc(4px * var(--map-scale));
+ left:calc(32px * var(--map-scale));
+ width:calc(37px * var(--map-scale));
+ height:calc(37px * var(--map-scale));
+ padding:0;
+ overflow:hidden;
+ border:0;
+ border-radius:50%;
+ background:none;
+ pointer-events:auto;
+}
+#faceNorth img { width:calc(51px * var(--map-scale)); height:calc(51px * var(--map-scale)); margin:-20%; transform:rotate(var(--camera-angle,0rad)); }
+.game .resource-orb {
+ position:absolute;
+ left:calc(var(--orb-x,0px) * var(--map-scale));
+ top:calc(var(--orb-y) * var(--map-scale));
+ width:calc(57px * var(--map-scale));
+ height:calc(34px * var(--map-scale));
+ padding:0;
+ margin:0;
+ border:0;
+ border-radius:0;
+ display:block;
+ background:url('./assets/sdk-ui/images/interface/map_num_orb.png') center/100% 100%;
+ image-rendering:pixelated;
+ pointer-events:auto;
+}
+.game .resource-orb:hover:not(:disabled) { background-image:url('./assets/sdk-ui/images/interface/map_selected_num_orb.png'); }
+.game .resource-orb .resource-disc {
+ position:absolute;
+ left:calc(27px * var(--map-scale));
+ top:calc(4px * var(--map-scale));
+ width:calc(26px * var(--map-scale));
+ box-shadow:none;
+ background:none;
+ isolation:isolate;
+}
+.resource-disc::before {
+ content:"";
+ position:absolute;
+ inset:0;
+ background:var(--orb-art) center/100% 100%;
+ clip-path:inset(calc(100% - var(--orb-fill,100%)) 0 0);
+ z-index:-1;
+}
+.game .hp-orb { --orb-y:47px; --orb-art:url('./assets/sdk-ui/images/interface/map_hitpoint_orb.png'); }
+.game .prayer-orb { --orb-y:81px; --orb-art:url('./assets/sdk-ui/images/interface/map_prayer_orb.png'); }
+.game .prayer-orb.active { --orb-art:url('./assets/sdk-ui/images/interface/map_prayer_on_orb.png'); }
+.game .run-orb { --orb-x:10px; --orb-y:114px; --orb-art:url('./assets/sdk-ui/images/interface/map_walk_orb.png'); }
+.game .run-orb.active { --orb-art:url('./assets/sdk-ui/images/interface/map_run_orb.png'); }
+.game .spec-orb { --orb-x:32px; --orb-y:140px; --orb-art:url('./assets/sdk-ui/images/interface/map_spec_orb.png'); }
+.game .spec-orb.active { --orb-art:url('./assets/sdk-ui/images/interface/map_spec_on_orb.png'); }
+.game .spec-orb:disabled { --orb-art:url('./assets/sdk-ui/images/interface/map_no_spec_orb.png'); }
+.game .resource-value {
+ position:absolute;
+ left:0;
+ bottom:calc(5px * var(--map-scale));
+ width:calc(28px * var(--map-scale));
+ font:calc(16px * var(--map-scale))/1 SdkPlain, sans-serif;
+ color:#67ed62;
+ text-shadow:1px 1px #000;
+}
+.game .resource-orb.low .resource-value { color:#ff7866; }
+
+.game-top {
+ max-width:calc(100% - 210px * var(--map-scale) - 12px);
+ inset:8px auto auto 8px;
+ min-width:0;
+ flex-wrap:wrap;
+}
+@media(max-width:600px) {
+ .game-top { font-size:12px; padding:5px; gap:4px; }
+ .game-top button { max-width:100%; white-space:normal; }
+}
+.trainer-controls .quick-controls { padding:0; border:0; gap:4px; }
+.trainer-controls #actionStatus { margin:4px 0; }
+.game .combat-feed { width:min(calc(420px * var(--ui)), 45vw); }
+
+#mouseTooltip,#clickSprite{
+ position:fixed;
+ z-index:20;
+ pointer-events:none;
+}
+#mouseTooltip{
+ background:rgba(70,61,50,.82);
+ border:1px solid #000;
+ padding:4px;
+ color:#fff;
+ text-shadow:1px 1px #000;
+ font:calc(14px * var(--ui))/1 SdkPlain,sans-serif;
+ white-space:nowrap;
+}
+#mouseTooltip[data-kind="npc"] span{color:#ff0}
+#clickSprite{
+ width:calc(16px * var(--ui));
+ height:calc(16px * var(--ui));
+ transform:translate(-50%,-50%);
+ image-rendering:pixelated;
+}
+
+#actionMenu{
+ position:fixed;
+ z-index:21;
+ min-width:calc(104px * var(--ui));
+ max-width:100vw;
+ max-height:100vh;
+ overflow:auto;
+ padding:1px;
+ border:1px solid #1b1713;
+ background:#5d5447;
+ box-shadow:inset 0 0 0 1px #746956;
+ font:calc(16px * var(--ui))/1.15 SdkPlain,sans-serif;
+}
+#actionMenu .menu-title{
+ padding:2px 4px;
+ background:#000;
+ color:#c6b899;
+}
+#actionMenu button{
+ display:block;
+ width:100%;
+ padding:2px 4px;
+ border:0;
+ border-radius:0;
+ background:transparent;
+ color:#fff;
+ text-align:left;
+ font:inherit;
+}
+#actionMenu button span{color:#ffff00}
+#actionMenu button:hover,#actionMenu button:focus-visible{
+ outline:none;
+ background:#352d24;
+ color:#ffff00;
+}

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Encounter | ComeRaidWithMe</title>
+<link rel="stylesheet" href="combat-ui.css">
+<link rel="stylesheet" href="sdk-ui.css">
+<link rel="stylesheet" href="inventory-ui.css">
+<body class="fight">
+<main id="game" class="game">
+ <canvas id="arena" aria-label="Encounter arena. Click ground to move, click an enemy to attack."></canvas>
+ <div id="combatOverlay"><div class="hp" id="playerHP"><i></i></div><div class="hp" id="bossHP"><i></i></div><img id="overheadPrayer" alt="" hidden></div>
+ <div id="mouseTooltip" hidden aria-hidden="true"></div>
+ <div id="actionMenu" role="menu" aria-label="Choose Option" hidden></div>
+ <img id="clickSprite" alt="" hidden aria-hidden="true">
+ <header class="game-top">
+  <a href="./">← Simulator lobby</a>
+  <strong id="encounterName">Encounter</strong>
+  <button id="fullscreen" type="button">Fullscreen</button>
+ </header>
+ <p id="startup" role="status">Loading encounter…</p>
+ <button id="startEncounter" type="button" hidden>Start encounter</button>
+ <p id="encounterCue" role="status" hidden></p>
+ <section class="combat-feed" aria-label="Chat and combat log"><nav class="chat-tabs"><span>All</span><span>Game</span><span>Public</span><span>Private</span><span>Clan</span><span>Trade</span></nav><div id="log"></div><div class="chat-input">Click here to type</div></section>
+  <div id="vitals" class="resource-orbs" role="group" aria-label="Minimap and combat resources">
+   <canvas id="minimap" width="152" height="152" aria-label="Encounter minimap"></canvas>
+   <img class="minimap-border" src="./assets/sdk-ui/images/interface/map_border.png" alt="">
+   <img class="minimap-xp" src="./assets/sdk-ui/images/interface/map_xp_button.png" alt="XP drops unavailable">
+   <button id="faceNorth" type="button" aria-label="Face north" title="Face north"><img src="./assets/sdk-ui/images/interface/compass.png" alt=""></button>
+   <button id="hpOrb" class="resource-orb hp-orb" type="button" aria-label="Hitpoints; open inventory" title="Hitpoints"><span id="hp" class="resource-value"></span><span class="resource-disc"><img src="./assets/ui/icon-1067-0.png" alt=""></span></button>
+   <button id="prayerOrb" class="resource-orb prayer-orb" type="button" aria-label="Prayer; open prayers" title="Prayer"><span id="prayer" class="resource-value"></span><span class="resource-disc"><img src="./assets/ui/icon-1068-0.png" alt=""></span></button>
+   <button id="runOrb" class="resource-orb run-orb" type="button" aria-label="Toggle run" title="Run energy"><span id="runEnergy" class="resource-value"></span><span class="resource-disc"><img src="./assets/ui/icon-1069-0.png" alt=""></span></button>
+   <button id="spec" class="resource-orb spec-orb" type="button" aria-label="Special attack" title="Special attack"><span id="special" class="resource-value"></span><span class="resource-disc"><img src="./assets/ui/icon-1610-0.png" alt=""></span></button>
+  </div>
+ <aside class="hud" aria-label="Player controls">
+  <nav class="tabs" aria-label="Combat panels"></nav>
+   <div class="inventory-vitals" aria-label="Combat resources">
+    <div class="inventory-resource health" id="inventoryHealth"><output></output><span class="resource-track"><i></i><b></b></span></div>
+    <div class="inventory-resource prayer" id="inventoryPrayer"><output></output><span class="resource-track"><i></i><b></b></span></div>
+    <div class="inventory-resource special" id="inventorySpecial"><span class="resource-track"><i></i></span><output></output></div>
+   </div>
+  <section data-panel="inventory" class="inventory-panel">
+   <div id="inventory" class="inventory"></div>
+  </section>
+  <section data-panel="equipment" hidden>
+   <div id="equipment" class="equipment"></div>
+   <button id="loadoutSettings" type="button">Change loadout</button>
+  </section>
+  <section data-panel="combat" hidden>
+   <p id="weaponName"></p>
+   <div id="style" class="attack-styles" role="group" aria-label="Attack style"></div>
+   <button id="autoRetaliate" type="button" aria-pressed="false">Auto Retaliate</button>
+   <button id="combatSpecial" type="button" aria-pressed="false">Special Attack</button>
+   <div id="autocastPicker" hidden><div id="autocastSpells" class="prayers"></div><button id="closeAutocast" type="button">Back</button></div>
+   <p id="stats"></p>
+  </section>
+  <section data-panel="prayer" hidden>
+   <div id="prayers" class="prayers"></div><span id="prayerPoints"></span>
+  </section>
+  <section data-panel="magic" hidden>
+   <div id="spells" class="prayers" aria-label="Combat spells"></div>
+  </section>
+  <section data-panel="settings" hidden>
+   <fieldset id="loadoutOptions">
+    <legend>Gear Planner loadout</legend>
+    <label>Starting gear <select id="loadout"></select></label>
+    <label>Carry switches from <select id="switchLoadout"></select></label>
+    <button id="applyLoadout" type="button">Apply &amp; restart</button>
+   </fieldset>
+   <label>UI scale <input id="uiScale" type="range" min="50" max="200" value="100" step="5"><output id="scaleValue">100%</output></label>
+   <label>Sound effects <input id="soundVolume" type="range" min="0" max="100" value="50" step="5"><output id="soundVolumeValue" for="soundVolume">50%</output></label>
+   <label><input id="allPrayers" type="checkbox"> Show all simulator prayers</label>
+   <label><input id="reorder" type="checkbox"> Reorder prayers (Ctrl-drag)</label>
+   <label><input id="metronome" type="checkbox"> Tick metronome</label>
+   <label><input id="routeMarker" type="checkbox"> Movement path</label>
+   <label>Render quality <select id="renderQuality"><option value="auto">Auto</option><option value="performance">Performance</option></select></label>
+   <label id="simplifiedFloorSetting" hidden><input id="simplifiedFloor" type="checkbox"> Simplified floor</label>
+   <label id="jadCueSetting" hidden><input id="jadTextCues" type="checkbox"> Jad text cues</label>
+   <label><input id="tiles" type="checkbox" checked> True tile</label>
+   <label>Control <select id="control"></select></label><button id="bind" type="button">Rebind</button><p id="bindStatus" role="status"></p>
+   <label>Speed <select id="speed"><option value="1">100%</option><option value="0.5">50%</option><option value="0.25">25%</option></select></label>
+   <label>Seed <input id="seed" type="number" value="42"></label>
+   <div id="lairControls"><span id="arenaStatus">Prototype arena</span><label>Load local lair <input id="lairFile" type="file" accept=".json" disabled></label><button id="prototypeArena" type="button" hidden>Use prototype arena</button></div>
+   <div class="trainer-controls">
+    <div class="quick-controls">
+     <button id="pause" type="button">Pause</button><button id="step" type="button">Step tick</button><button id="reset" type="button">Restart</button>
+     <button id="attack" type="button">Attack boss</button><button id="run" type="button">Run</button>
+     <span id="tick" class="tick-orb" aria-label="Game tick"></span>
+    </div>
+    <p id="actionStatus" role="status"></p>
+   </div>
+   <p id="perf"></p><p id="renderDevice"></p><p id="actorStatus"></p>
+  </section>
+ </aside>
+</main>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/":"./vendor/three/","three/nodes":"./vendor/three/examples/jsm/nodes/Nodes.js"}}</script>
+<script type="module" src="./arena-main.mjs"></script>
+</body>
+</html>

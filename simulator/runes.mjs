@@ -1,0 +1,1 @@
+export const RUNE_IDS={Air:556,Water:555,Earth:557,Fire:554,Mind:558,Body:559,Chaos:562,Death:560,Blood:565,Wrath:21880,Nature:561,Law:563,Cosmic:564,Steam:4694,Mist:4695,Dust:4696,Smoke:4697,Mud:4698,Lava:4699,Astral:9075,Soul:566,Sunfire:28929};

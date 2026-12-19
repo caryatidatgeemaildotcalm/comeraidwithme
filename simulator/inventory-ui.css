@@ -1,0 +1,101 @@
+.inventory-panel{
+ position:relative;
+ width:calc(204px * var(--ui,.915));
+ height:calc(275px * var(--ui,.915));
+ background:url('./assets/sdk-ui/images/panels/inventory.png') center/100% 100% no-repeat;
+ image-rendering:pixelated;
+}
+.inventory-panel .inventory{
+ position:absolute;
+ left:calc(16px * var(--ui,.915));
+ top:calc(15px * var(--ui,.915));
+ width:auto;
+ height:auto;
+ min-height:0;
+ grid-template:repeat(7,calc(35px * var(--ui,.915)))/repeat(4,calc(43px * var(--ui,.915)));
+ gap:0;
+}
+.inventory-panel .inventory button{
+ display:grid;
+ place-items:center;
+ width:calc(40px * var(--ui,.915));
+ min-height:0;
+ padding:0;
+}
+.inventory-panel .inventory button[aria-pressed=true]{
+ outline:1px solid #f6bb78;
+ outline-offset:-2px;
+}
+.inventory-panel .item-icon,.inventory-choices .item-icon{
+ display:block;
+ width:calc(40px * var(--ui,.915));
+ height:calc(40px * var(--ui,.915));
+ background-size:calc(640px * var(--ui,.915)) calc(640px * var(--ui,.915));
+ background-position:calc(var(--icon-x) * var(--ui,.915)) calc(var(--icon-y) * var(--ui,.915));
+ background-repeat:no-repeat;
+ image-rendering:pixelated;
+}
+
+.game .hud section.inventory-panel{overflow:visible}
+.inventory-vitals{
+ position:absolute;right:100%;top:0;bottom:0;
+ width:calc(42px * var(--ui));display:grid;gap:0;
+ grid-template:1fr calc(42px * var(--ui))/repeat(2,minmax(0,1fr));
+ font:calc(15px * var(--ui))/1 SdkPlain,sans-serif;
+ color:white;text-shadow:1px 1px #000,-1px -1px #000;
+}
+.inventory-resource{display:flex;flex-direction:column;align-items:stretch;min-width:0}
+.inventory-resource output{text-align:center;z-index:1}
+.inventory-resource .resource-track{position:relative;display:block;flex:1;background:#101010b0;border:1px solid #111;overflow:hidden}
+.inventory-resource .resource-track i,.inventory-resource .resource-track b{position:absolute;bottom:0;left:0;right:0;height:var(--filled,0%);background:var(--bar-color)}
+.inventory-resource .resource-track b{bottom:var(--filled,0%);height:var(--preview,0%);opacity:.5}
+.inventory-resource[data-overflow=true] .resource-track b{background:#fff0a4;opacity:1}
+.inventory-resource.health{--bar-color:#ac2415}
+.inventory-resource.prayer{--bar-color:#258e9b}
+.inventory-resource.special{--bar-color:#189a0b;grid-column:span 2;position:relative;justify-content:center}
+.inventory-resource.special .resource-track{position:absolute;inset:0}
+.inventory-resource.full-preview .resource-track b{bottom:auto;top:0}
+.item-icon{position:relative}
+.inventory-quantity{position:absolute;top:0;left:0;color:#ff0;text-shadow:1px 1px black;font:calc(12px * var(--ui,.915))/1 SdkPlain,sans-serif}
+.game .inventory-vitals {
+ inset:var(--panel-top) auto auto calc(var(--panel-right) - 42px * var(--ui));
+ height:calc(275px * var(--ui));
+ opacity:.8;
+ pointer-events:none;
+}
+.game .inventory-vitals[hidden]{display:none}
+.game[data-panel-side=left] .inventory-vitals{
+ left:max(0px,calc(var(--panel-left) - 42px * var(--ui)));
+}
+#startEncounter{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:10;padding:12px 22px;font-weight:bold}
+#autocastPicker{position:absolute;inset:0;z-index:3;padding:8px;overflow:auto;background:#3e3629}
+.game .hud section[data-panel=magic]{padding:0}
+.game .hud #spells,.game .hud #autocastSpells{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:4px}
+.game .hud #spells button,.game .hud #autocastSpells button{padding:0;min-width:0}
+.game .hud #spells img,.game .hud #autocastSpells img{max-width:100%;display:block;margin:auto}
+.lobby-gear{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"any head clear" "cape neck ammo" "weapon body shield" ". legs ." "hands feet ring";width:min(100%,316px);gap:6px;margin:14px auto}
+.lobby-gear-slot{aspect-ratio:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;line-height:1.1;font-size:11px}
+.lobby-gear-slot small{text-transform:uppercase;color:#a6b3c1}
+.lobby-gear-slot img{width:34px;height:34px;object-fit:contain;image-rendering:pixelated}
+#gearPicker{width:min(760px,95vw);max-height:85dvh;background:#202a2d;color:inherit;border:1px solid #516368;border-radius:8px}
+#gearPicker::backdrop{background:#0009}
+#gearPicker form{float:right}
+#bossTiles .gauntlet-kit{grid-column:1/-1}
+#bossTiles .ba-tile{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px;text-align:left}
+#bossTiles .ba-tile strong{font-size:1rem}
+#bossTiles .ba-icon-aura{grid-row:span 2;width:50px;height:50px}
+#bossTiles .ba-icon{width:50px;height:50px;object-fit:contain}
+#bossTiles .ba-badges{grid-column:2}
+#bossTiles .ba-rank{grid-column:3;grid-row:1/span 2}
+.boss-speech{position:absolute;white-space:nowrap;color:#ffff00;font:bold 16px SdkPlain,sans-serif;text-shadow:1px 1px #000;transform:translate(-50%,-50%)}
+#gearChoices{display:grid;gap:4px;max-height:52vh;overflow:auto}
+#gearChoices>div{display:grid;grid-template-columns:2rem 1fr;gap:5px}
+#gearChoices button:last-child{display:flex;align-items:center;gap:8px;text-align:left}
+#gearChoices img{width:34px;height:34px;object-fit:contain}
+#gearStyleFilters{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+#bossTiles .ba-tile>.ba-rank{position:relative;inset:auto}
+
+.lobby{max-width:1200px}
+.lobby-setup{display:grid;grid-template-columns:minmax(235px,316px) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+.lobby-setup>section{min-width:0;margin-top:1.5rem}
+@media(max-width:840px){.lobby-setup{grid-template-columns:minmax(0,1fr);gap:0}}

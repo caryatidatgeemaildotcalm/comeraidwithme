@@ -24,102 +24,14 @@ export const petUnlockRate=(id,name)=>id==='toa'?'Deathless Level 450+ with all 
 export const bossLoot={
  "The Mimic": [
   [
-    "Ring of 3rd Age",
-    "Elite: 6/250 first attempt; 6/264 retry. Master: 6/228 first attempt; 6/240 retry."
+   "3rd age equipment",
+   "Any: elite 1/250 first attempt, 1/264 later; master 1/228 first, 1/240 later"
   ],
   [
-    "3rd Age full helmet",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age platebody",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age platelegs",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age plateskirt",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age kiteshield",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age range coif",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age range top",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age range legs",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age vambraces",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age mage hat",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age robe top",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age robe",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age amulet",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age longsword",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age bow",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age wand",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age cloak",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age druidic robe top",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age druidic robe bottoms",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age druidic cloak",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age druidic staff",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age pickaxe",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
-  ],
-  [
-    "3rd Age axe",
-    "Elite: 1/5,750 first attempt; 1/6,072 retry. Master: 1/5,244 first attempt; 1/5,520 retry."
+   "Ring of 3rd age",
+   "Elite 6/250 first, 6/264 later; master 6/228 first, 6/240 later"
   ]
-],
+ ],
  "Obor": [
   [
    "Hill giant club",
@@ -287,9 +199,11 @@ export const bossLoot={
    "White lily seed",
    "1/16"
   ],
-  ["Attas seed", "1/3 per kill (1–2 seeds)", "gold"],
-  ["Iasor seed", "1/3 per kill (1–2 seeds)", "gold"],
-  ["Kronos seed", "1/3 per kill (1–2 seeds)", "gold"]
+  [
+   "Anima seed",
+   "Guaranteed one of three",
+   "gold"
+  ]
  ],
  "Skotizo": [
   [

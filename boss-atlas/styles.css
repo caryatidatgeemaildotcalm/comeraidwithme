@@ -421,8 +421,3 @@ body:has(.ba[data-mole-page="true"]) #raidNav button::after{
 .ba .ba-requirements p{margin:0}.ba .ba-requirements a{color:inherit;text-decoration:underline;text-decoration-color:#8290a56b;text-underline-offset:2px}
 .ba .ba-requirements a:hover{text-decoration-color:currentColor}
 .ba>.ba-requirements{width:fit-content;max-width:100%;margin:10px auto}
-
-/* Animated portrait fallback and paired-boss controls. */
-.ba .ba-idle-clip{display:block;width:100%;height:320px;object-fit:contain;border-radius:8px;background:#11151b}
-.ba .ba-model-mode{justify-self:center;font-size:12px;padding:5px 10px}
-.ba .ba-encounter-model{display:grid;text-align:center;gap:6px;min-width:0}

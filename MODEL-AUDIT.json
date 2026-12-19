@@ -778,35 +778,35 @@
       "animationLabel": "Cow just ready update",
       "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/15631/animations/5852.glb?v=0c5a8b1e6540"
     },
-    "Lil’ Maiden": {
+    "Lil\u2019 Maiden": {
       "id": 10761,
       "cacheName": "Lil' Maiden",
       "idle": 14520,
       "animationLabel": "Maiden pet idle",
       "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/10761/animations/14520.glb?v=204aedf6af15"
     },
-    "Lil’ Bloat": {
+    "Lil\u2019 Bloat": {
       "id": 10762,
       "cacheName": "Lil' Bloat",
       "idle": 8080,
       "animationLabel": "Tob bloat ready",
       "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/10762/animations/8080.glb?v=21ac5ca04e00"
     },
-    "Lil’ Nylo": {
+    "Lil\u2019 Nylo": {
       "id": 10763,
       "cacheName": "Lil' Nylo",
       "idle": 8002,
       "animationLabel": "Top spider melee idle",
       "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/10763/animations/8002.glb?v=6f378a275b0b"
     },
-    "Lil’ Sot": {
+    "Lil\u2019 Sot": {
       "id": 10764,
       "cacheName": "Lil' Sot",
       "idle": 8137,
       "animationLabel": "Tob sotetseg idle",
       "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/10764/animations/8137.glb?v=8f740c42b150"
     },
-    "Lil’ Xarp": {
+    "Lil\u2019 Xarp": {
       "id": 10765,
       "cacheName": "Lil' Xarp",
       "idle": 9033,
@@ -862,7 +862,7 @@
       "animationLabel": "Hunllef ready",
       "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/8729/animations/8417.glb?v=bee8dc4e8918"
     },
-    "Lil’viathan": {
+    "Lil\u2019viathan": {
       "id": 12156,
       "cacheName": "Lil'viathan",
       "idle": 10277,
@@ -1239,123 +1239,10 @@
       "idle": 2850,
       "animationLabel": "Dagannoth meganoth ready",
       "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/6626/animations/2850.glb?v=17e9e60cebbb"
-    },
-    "Chaos Fanatic": {
-      "id": 6619,
-      "cacheName": "Chaos Fanatic",
-      "idle": 2770,
-      "animationLabel": "Drunk player ready",
-      "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/6619/animations/2770.glb?v=75f006e23aec"
-    },
-    "Kalphite princess": {
-      "id": 6638,
-      "cacheName": "Kalphite Princess",
-      "idle": 6239,
-      "animationLabel": "Kalphite update queen ready",
-      "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/6638/animations/6239.glb?v=7e3a6357406e"
-    },
-    "Noon": {
-      "id": 7891,
-      "cacheName": "Noon",
-      "idle": 7768,
-      "animationLabel": "Gg dawn fly",
-      "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/7891/animations/7768.glb?v=58fd097e90b5"
-    },
-    "Phoenix (blue)": {
-      "id": 3078,
-      "cacheName": "Phoenix",
-      "idle": 6809,
-      "animationLabel": "Firebird update ready",
-      "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/3078/animations/6809.glb?v=f0c53f9eff8a",
-      "poster": "Phoenix (follower, blue).png"
-    },
-    "Phoenix (green)": {
-      "id": 3077,
-      "cacheName": "Phoenix",
-      "idle": 6809,
-      "animationLabel": "Firebird update ready",
-      "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/3077/animations/6809.glb?v=1f15baa7b08e",
-      "poster": "Phoenix (follower, green).png"
-    },
-    "Phoenix (purple)": {
-      "id": 3080,
-      "cacheName": "Phoenix",
-      "idle": 6809,
-      "animationLabel": "Firebird update ready",
-      "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/3080/animations/6809.glb?v=74027a654af3",
-      "poster": "Phoenix (follower, purple).png"
-    },
-    "Phoenix (white)": {
-      "id": 3079,
-      "cacheName": "Phoenix",
-      "idle": 6809,
-      "animationLabel": "Firebird update ready",
-      "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/3079/animations/6809.glb?v=d4113185816e",
-      "poster": "Phoenix (follower, white).png"
-    },
-    "Pet Snakeling (magma)": {
-      "id": 2128,
-      "cacheName": "Snakeling",
-      "idle": 1721,
-      "animationLabel": "Snakeboss pet idle",
-      "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/2128/animations/1721.glb?v=0d7cde6c1ab9",
-      "petCamera": {
-        "zoom": "105%",
-        "targetY": 0.43
-      },
-      "poster": "Snakeling (magma).png"
-    },
-    "Pet Snakeling (tanzanite)": {
-      "id": 2129,
-      "cacheName": "Snakeling",
-      "idle": 1721,
-      "animationLabel": "Snakeboss pet idle",
-      "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/2129/animations/1721.glb?v=ab74c20379b6",
-      "petCamera": {
-        "zoom": "105%",
-        "targetY": 0.43
-      },
-      "poster": "Snakeling (tanzanite).png"
-    },
-    "JalRek-Jad": {
-      "id": 10620,
-      "cacheName": "JalRek-Jad",
-      "idle": 7589,
-      "animationLabel": "Jaltokjad ready",
-      "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/10620/animations/7589.glb?v=bf3e19caa5b7",
-      "poster": "JalRek-Jad (follower).png"
-    },
-    "Rax": {
-      "id": 13682,
-      "cacheName": "Rax",
-      "idle": 8340,
-      "animationLabel": "Sote gauntlet spider idle",
-      "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/13682/animations/8340.glb?v=4e1ec56d3d1d",
-      "poster": "Rax (follower).png"
-    },
-    "Dawn": {
-      "id": 7852,
-      "cacheName": "Dawn",
-      "idle": 7768,
-      "animationLabel": "Gg dawn fly",
-      "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/7852/animations/7768.glb?v=217ca49e0a7a"
-    },
-    "Dusk": {
-      "id": 7851,
-      "cacheName": "Dusk",
-      "idle": 7781,
-      "animationLabel": "Gg dusk idle defensive",
-      "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/7851/animations/7781.glb?v=2acaf023acce"
-    },
-    "Royal Titans": {
-      "id": 12596,
-      "cacheName": "Branda the Fire Queen",
-      "idle": 11970,
-      "animationLabel": "Fire giant branda queen idle01",
-      "animationUrl": "https://osrsclans.cc/api/v1/osrs/npcs/12596/animations/11970.glb?v=022bd41ae0a2"
     }
   },
   "unresolved": [
+    "Chaos Fanatic",
     "Great Olm",
     "Blood Moon",
     "Blue Moon",
@@ -1512,11 +1399,8 @@
     "https://osrsclans.cc/api/v1/osrs/npcs/7584/animations/66.glb?v=97de2fb857de": "animated GLB",
     "https://osrsclans.cc/api/v1/osrs/npcs/7569/animations/7526.glb?v=db5522eb1c55": "animated GLB"
   },
-  "petMetadataUnresolved": [],
-  "idleVideoFallbacks": {
-    "Blood Moon": "https://oldschool.runescape.wiki/images/Blood_Moon_-_idle_animation.mp4?a55c0",
-    "Blue Moon": "https://oldschool.runescape.wiki/images/Blue_Moon_-_idle_animation.mp4?2e17e",
-    "Eclipse Moon": "https://oldschool.runescape.wiki/images/Eclipse_Moon_-_idle_animation.mp4?4e3a0"
-  },
-  "idleVideoNote": "The three Moons have static GLBs but no animated GLBs at the provider. All nine candidate idle URL combinations returned HTTP 404. Published idle clips are the animated default; static 3D remains selectable."
+  "petMetadataUnresolved": [
+    "Noon",
+    "Kalphite princess"
+  ]
 }

@@ -8,7 +8,7 @@ Retain existing gear-planner files; this is an additive module.
 
 Difficulty ranks: visitors load boss-atlas/difficulty-ranks.json from the
 published site. In the preview, or via Edit ranking draft on the website,
-import an edited difficulty-ranks.json list; resource pages are read-only. Export ranking list
+assign ranks using the dropdowns on boss resource pages. Export ranking list
 downloads the complete difficulty-ranks.json. Replace the file of that name
 inside boss-atlas/ in your GitHub repository and commit/publish it. Visitors
 then see your shared ranks. Import ranking list loads an existing list as a
@@ -100,35 +100,3 @@ Both raid-wide actions (and the switch control) are hidden under Raid: None.
 This update replaces gear-planner/raid-optimizer.mjs and
 gear-planner/gear-planner-worker.mjs as well as the planner module; merge
 the entire gear-planner/ folder and retain existing engine dependencies.
-
-ATLAS MAINTENANCE — December 8, 2026 (v63)
-Built directly on comeraidwithme-raid-wide-verified(1).zip, preserving index.html,
-the full Gear Planner directory, and all other user changes.
-- Corrected 82 notable-drop icon mappings using published inventory image URLs.
-- Mimic: 24 individually named rare reward tiles, with elite/master first/retry rates.
-- Hespori: separate Attas, Iasor and Kronos seed tiles with 1/3 per-kill chance each.
-- Vardorvis: actual Blood Rush music track, not the spell SFX. Gemstone Crab:
-  Call of the Tlati, the Tlati Rainforest area music.
-- Wintertodt, Zulrah, Jad and Araxxor pet model selectors. Reframed all Snakeling
-  variants using measured animated mesh bounds.
-- Verified animated model files for Chaos Fanatic, Kalphite princess, Noon,
-  both Guardians, both Royal Titans and the new pet variants.
-- The Moon bosses' provider supplies static 3D files only; their published
-  idle videos loop by default, with a button to switch to static rotatable 3D.
-  No videos were added back to the Mechanics section.
-- Existing remote media is referenced, not bundled.
-- Preview regenerated. No Gear Planner JavaScript or optimization changes.
-
-WARDENS COVERAGE FIX — v64
-- The Wardens target list now contains Obelisk, Warden P2 (Ranged only),
-  Warden P2 (Magic only), Warden P2 (Exposed core), Warden P3, Warden P4.
-  Warden P1 was removed because the Warden is not attackable in phase one.
-- Both P2 shield targets have strict allowed-style checks; the exposed core
-  uses the engine's Core-ejected block and its native combat rules.
-- P2 shield rows each receive half the prior default DPS weight.
-- Best Setup prioritizes required-style coverage, then remaining selected
-  target coverage, then weighted DPS, within pooled GP and inventory limits.
-- Incomplete results list missing targets and are explicitly marked incomplete.
-- Prior cached raid-wide results are invalidated once due to the updated
-  coverage model. Existing gear, loadouts, budget, and user preferences remain.
-- No changes to the Boss Atlas since v63.

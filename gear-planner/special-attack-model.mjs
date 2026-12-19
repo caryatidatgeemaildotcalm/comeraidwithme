@@ -1,4 +1,5 @@
 import { isStyleAllowed, raidCalcOptions, createRaidCalc, specialEnergyCost } from './raid-model.mjs';
+import { isRaidRecommendationStyleAllowed } from './raid-style-policy.mjs';
 import { encounterRules, clampMonsterDefence, isToaEncounter, manualDefenceReductions } from './boss-data.mjs';
 export { encounterRules };
 // Encounter simulator for the OSRS Wiki DPS engine. All attack distributions
@@ -40,7 +41,7 @@ export function specialSwitch(e,p,m){
  }
  if(name(q.equipment.weapon)!==name(p.equipment.weapon)||s.weapon){
   const styles=e.getCombatStylesForCategory(q.equipment.weapon?.category||e.EquipmentCategory.NONE)||[];
-  const combat=styles.filter(st=>['stab','slash','crush','ranged','magic'].includes(st.type)&&!['Manual Cast','Autocast','Defensive Autocast'].includes(st.stance));
+  const combat=styles.filter(st=>['stab','slash','crush','ranged','magic'].includes(st.type)&&!['Manual Cast','Autocast','Defensive Autocast'].includes(st.stance)&&(!s.singleSpecial||isStyleAllowed(m,st.type)&&isRaidRecommendationStyleAllowed(m,st.type)));
   // Special attack select uses the best compatible accuracy/damage style.
   // Preserve the ordinary selected style when using the ordinary weapon.
   q.spell=null;
@@ -51,6 +52,7 @@ export function specialSwitch(e,p,m){
    const c=createRaidCalc(e,copy(q),copy(m),{usingSpecialAttack:true,disableMonsterScaling:true});
    const v=c.getDps();if(Number.isFinite(v)&&v>best){best=v;q.gpBestStyle=st;}
   }catch{}}
+  q.gpSpecialStyleUnavailable=s.singleSpecial&&!combat.length;
   q.style=q.gpBestStyle||combat[0]||p.style;delete q.gpBestStyle;
  }
  if(isZorya(q.equipment.weapon)||['eye of ayak','accursed sceptre'].includes(name(q.equipment.weapon)))q.spell=null;
@@ -141,7 +143,7 @@ function normalMetrics(c,withTtk,dpsOnly=false){
 // Do not repeatedly use the expensive exact engine TTK DP while scoring gear.
 export function encounterMetrics(e,p,m,{fast=false,withTtk=true,dpsOnly=false}={}){
  if(m.gpUnavailable)return {dps:null,accuracy:null,max:null,ttk:null};
- if(!isStyleAllowed(m,p.style?.type,p.equipment?.weapon)||name(p.equipment?.weapon)==='dawnbringer'&&!(/verzik vitur/i.test(m.name)&&/phase 1/i.test(m.version)))return {dps:0,accuracy:0,max:0,ttk:Infinity};
+ if(!isStyleAllowed(m,p.style?.type)||name(p.equipment?.weapon)==='dawnbringer'&&!(/verzik vitur/i.test(m.name)&&/phase 1/i.test(m.version)))return {dps:0,accuracy:0,max:0,ttk:Infinity};
  let baseCalc=createRaidCalc(e,copy(p),copy(m),raidCalcOptions(p,m));
  const s=p.gpSpec||{},notes=[],preDrained=Object.values(m.inputs?.defenceReductions||{}).some(Boolean);
  if(!s.enabled&&!preDrained)return normalMetrics(baseCalc,withTtk,dpsOnly);
@@ -159,14 +161,14 @@ export function encounterMetrics(e,p,m,{fast=false,withTtk=true,dpsOnly=false}={
  const keys=['def','magic','atk','str','ranged','prayer'];
  const state=Object.fromEntries(keys.map(k=>[k,finite(scaled.skills[k],0)]));state.magicDef=finite(scaled.defensive?.magic,0);
  const q=specialSwitch(e,p,scaled),weapon=q.equipment.weapon;
- const supported=actualSpec(createRaidCalc(e,copy(q),copy(scaled),{disableMonsterScaling:true}),weapon);
+ const supported=!q.gpSpecialStyleUnavailable&&!(s.singleSpecial&&s.shield&&!s.weapon)&&actualSpec(createRaidCalc(e,copy(q),copy(scaled),{disableMonsterScaling:true}),weapon);
  let kind=supported?name(weapon):null;
  // Explicit weapon is respected; fallback to off-hand if no weapon special.
  // Shield Bash has its own charge bar. It can be used independently of the
  // main-hand special, including between two-handed weapon switches.
- const rondacheItem=isRondache(p.equipment.shield)?p.equipment.shield:isRondache(s.shield)?s.shield:null;
- const rondache=!!rondacheItem;
- const fireShield=!kind&&!rondache&&['dragonfire shield','dragonfire ward','ancient wyvern shield'].includes(name(q.equipment.shield))&&/charged/i.test(q.equipment.shield?.version||'')&&!/uncharged/i.test(q.equipment.shield?.version||'');
+ const rondacheItem=!s.singleSpecial&&isRondache(p.equipment.shield)?p.equipment.shield:isRondache(s.shield)?s.shield:null;
+ const rondache=!!rondacheItem&&(!s.singleSpecial||isStyleAllowed(scaled,'crush')&&isRaidRecommendationStyleAllowed(scaled,'crush'));
+ const fireShield=!s.singleSpecial&&!kind&&!rondache&&['dragonfire shield','dragonfire ward','ancient wyvern shield'].includes(name(q.equipment.shield))&&/charged/i.test(q.equipment.shield?.version||'')&&!/uncharged/i.test(q.equipment.shield?.version||'');
  if(!kind&&!rondache&&!fireShield)return fallback(s.weapon?'Selected special weapon has no supported special attack. Normal DPS shown.':'No supported main-hand or off-hand special attack. Normal DPS shown.');
  let weaponProblem=null;
  const ordinarySoul=isSoul(p.equipment.weapon);

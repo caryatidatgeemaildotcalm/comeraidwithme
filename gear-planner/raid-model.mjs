@@ -31,12 +31,8 @@ export function raidMonsters(engine,raid,mode='normal'){
   encounter('Kephri');pick('Kephri',11719,'Shielded',{gpMechanic:'kephri',gpLegacyKeys:['11721|Aggressive']});pick('Arcane Scarab',11726);pick('Spitting Scarab',11725);pick('Soldier Scarab',11724);
   encounter('Zebak');pick('Zebak',11730,'Normal',{gpMechanic:'zebak',gpLegacyKeys:['11732|Enraged']});
   encounter('Akkha');pick('Akkha',11789);pick("Akkha's Shadow",11797);
-  // Phase one is the obelisk. P2 alternates two exclusive damage styles;
-  // use one shield stat block for both cycles and the native core stat block.
-  encounter('Wardens');pick('Obelisk',11751,undefined,{gpLegacyKeys:['toa:wardens:warden-p1','11750|']});
-  pick('Warden P2 (Ranged only)',11753,'Active',{gpRequiredStyle:'ranged',gpWeightScale:.5,gpLegacyKeys:['toa:wardens:warden-p2','11756|Active']});
-  pick('Warden P2 (Magic only)',11753,'Active',{gpRequiredStyle:'magic',gpWeightScale:.5,gpLegacyKeys:['toa:wardens:warden-p2','11756|Active']});
-  pick('Warden P2 (Exposed core)',11755,'Core-ejected',{gpLegacyKeys:['toa:wardens:warden-p2','11758|Core-ejected']});
+  encounter('Wardens');pick('Obelisk',11751);unavailable('Warden P1',11750,'The Wardens cannot be directly attacked in phase 1. Select Obelisk to calculate phase 1 damage.');
+  pick('Warden P2',11753,'Active',{gpMechanic:'warden2',gpLegacyKeys:['11756|Active','11755|Core-ejected','11758|Core-ejected']});
   pick('Warden P3',11761,'Damaged',{gpLegacyKeys:['11762|Damaged']});
   pick('Warden P4',11761,'Enraged',{gpLegacyKeys:['11762|Enraged']});
  }else if(raid==='cox'){
@@ -59,7 +55,7 @@ export function raidMonsters(engine,raid,mode='normal'){
   encounter('Xarpus');byMode('Xarpus','Xarpus');
   encounter('Verzik');for(let i=1;i<=3;i++)byMode('Verzik Vitur P'+i,'Verzik Vitur',new RegExp('Phase '+i,'i'),i===2?{gpMechanic:'verzik2'}:{});
  }else if(raid==='tfa'){
-  encounter('Archive Guardian');pick('Archive Guardian (Flying)',16659,'Flying',{gpRequiresDirectDamage:true,gpFlyingGuard:true});pick('Archive Guardian (Grounded)',16659,'Grounded');
+  encounter('Archive Guardian');pick('Archive Guardian (Flying)',16659,'Flying');pick('Archive Guardian (Grounded)',16659,'Grounded');
   const inert=all.find(x=>/^inert guardian$/i.test(x.name)&&x.skills?.hp>0);
   if(inert)pick('Inert Guardian',inert.id,inert.version);else unavailable('Inert Guardian',16657,'The installed Wiki engine has no combat stat block for the attackable inert guardians. DPS and TTK are unavailable until verified stats are supplied.');
   encounter('Ezekiel');pick('Ezekiel',16652);
@@ -103,8 +99,7 @@ export function encounterInputs(e,m,s={}){
  if(m.id===16659||m.id===16660)next.defenceReductions={...next.defenceReductions,ayak:0};
  return next;
 }
-export function isStyleAllowed(m,style,weapon){
- if(m?.gpFlyingGuard&&['stab','slash','crush','melee'].includes(style)&&weapon?.category!=='Polearm')return false;
+export function isStyleAllowed(m,style){
  if(m?.gpUnavailable)return false;
  if(m?.gpMechanic==='ocellus3'&&m.inputs?.phase==='Phase 3 Untethered'&&['stab','slash','crush'].includes(style))return false;
  if(!m?.gpRequiredStyle)return true;

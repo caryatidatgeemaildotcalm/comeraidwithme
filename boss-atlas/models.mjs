@@ -53,53 +53,24 @@ export function createBossModelPanel(boss,poster){
  const fallback=document.createElement('div');fallback.className='ba-model-fallback';fallback.append(poster);
  const source=document.createElement('a');source.href=modelLink(entry);source.target='_blank';source.rel='noopener noreferrer';source.textContent='Model source: OSRS Clans';
  panel.append(status,fallback,source);
- let disposed=false,cancel,timeout,viewer,clip,modeButton,mode='model';
- const release=()=>{
-  cancel?.abort();clearTimeout(timeout);viewer?.remove();viewer=null;
-  if(clip){clip.pause();clip.removeAttribute('src');clip.load();clip.remove();clip=null}
- };
- panel.stopModel=()=>{disposed=true;release()};
- // Use the published loop only when the provider has no baked animated model.
- const showClip=()=>{
-  if(disposed||!panel.isConnected)return;
-  release();mode='clip';fallback.hidden=false;status.textContent='Loading published idle animation…';
-  const el=document.createElement('video');clip=el;el.className='ba-idle-clip';el.muted=true;el.defaultMuted=true;el.loop=true;el.autoplay=true;el.playsInline=true;el.preload='metadata';el.setAttribute('aria-label',boss.name+' idle animation');
-  el.addEventListener('loadeddata',()=>{if(clip!==el||disposed)return;fallback.hidden=true;status.textContent='Looping idle animation · Mod Hend / OSRS Wiki';el.play().catch(()=>{el.controls=true})},{once:true});
-  el.addEventListener('error',()=>{if(clip!==el||disposed)return;el.remove();clip=null;fallback.hidden=false;status.textContent='Idle video unavailable; select 3D model or view source.'},{once:true});
-  el.src=entry.idleVideo;panel.insertBefore(el,source);
-  source.href=entry.idleVideoPage;source.textContent='Idle animation source: OSRS Wiki';
-  if(modeButton)modeButton.textContent='Show rotatable 3D model';
- };
+ // A disconnected resource page must never acquire an active GPU viewer.
+ const cancel=new AbortController();let timeout,viewer;
+ const stop=()=>{cancel.abort();clearTimeout(timeout);if(viewer)viewer.remove()};
  const start=async()=>{
-  if(disposed||!panel.isConnected)return;
-  release();mode='model';const request=new AbortController();cancel=request;fallback.hidden=false;status.textContent=entry.idleVideo?'Loading static 3D model…':'Loading idle model…';source.href=modelLink(entry);source.textContent='Model source: OSRS Clans';
-  if(modeButton)modeButton.textContent='Show looping idle animation';
-  const initTimeout=setTimeout(()=>{request.abort();if(cancel===request&&!disposed)status.textContent='Idle model request timed out; showing static render.'},15000);
-  const current=()=>!disposed&&cancel===request&&!request.signal.aborted&&panel.isConnected;
+  const initTimeout=setTimeout(()=>{cancel.abort();status.textContent='Idle model request timed out; showing static render.'},15000);
   try{
-   const [sequence]=await Promise.all([entry.idleVideo?Promise.resolve(null):getIdle(entry,request.signal),loadViewer()]);
-   if(!current())return;
-   const el=modelElement(boss.name+' — idle animation');viewer=el;
-   if(boss.pet){el.setAttribute('field-of-view','20deg');el.setAttribute('camera-orbit','45deg 65deg '+(entry.petCamera?.zoom||'85%'));if(entry.petCamera?.target)el.setAttribute('camera-target',entry.petCamera.target)}
-   el.addEventListener('load',()=>{
-    if(!current()||viewer!==el)return;
-    clearTimeout(timeout);fallback.hidden=true;
-    // Snakeling's animated morph bounds have measured center (-0.012, 0.60, 0.05)m.
-    // Use the animated center rather than the substantially lower bind-pose center.
-    if(boss.pet&&entry.petCamera?.target)el.jumpCameraToGoal?.();
-    status.textContent=el.availableAnimations?.length?'Idle animation · drag to rotate, scroll to zoom':entry.idleVideo?'Static 3D · looping idle video available':'Static 3D · idle animation unavailable';el.play?.()
-   },{once:true});
-   const fail=()=>{if(!current()||viewer!==el)return;clearTimeout(timeout);el.remove();viewer=null;fallback.hidden=false;status.textContent='3D model could not be loaded; showing static render.'};
-   el.addEventListener('error',fail,{once:true});
-   el.setAttribute('src',entry.animationUrl||modelBase+entry.id+(sequence===null?'.glb':'/animations/'+sequence+'.glb'));panel.insertBefore(el,source);timeout=setTimeout(fail,18000);
-  }catch{if(current())status.textContent='Idle model unavailable; showing static render.'}finally{clearTimeout(initTimeout)}
+   const [sequence]=await Promise.all([getIdle(entry,cancel.signal),loadViewer()]);
+   if(cancel.signal.aborted||!panel.isConnected)return;
+   
+   viewer=modelElement(boss.name+' — idle animation');if(boss.pet){viewer.setAttribute('field-of-view','20deg');viewer.setAttribute('camera-orbit','45deg 65deg 85%');}
+   viewer.addEventListener('load',()=>{clearTimeout(timeout);fallback.hidden=true;status.textContent=viewer.availableAnimations?.length?'Idle animation · drag to rotate, scroll to zoom':'Static 3D · idle animation unavailable';viewer.play?.()},{once:true});
+   const fail=()=>{clearTimeout(timeout);viewer?.remove();fallback.hidden=false;status.textContent='Idle model could not be loaded; showing static render.'};
+   viewer.addEventListener('error',fail,{once:true});viewer.setAttribute('src',entry.animationUrl||modelBase+entry.id+(sequence===null?'.glb':'/animations/'+sequence+'.glb'));panel.insertBefore(viewer,source);timeout=setTimeout(fail,18000);
+  }catch{if(!cancel.signal.aborted)status.textContent='Idle model unavailable; showing static render.'}finally{clearTimeout(initTimeout)}
  };
- if(entry.idleVideo){
-  modeButton=document.createElement('button');modeButton.type='button';modeButton.className='ba-model-mode';modeButton.textContent='Show rotatable 3D model';modeButton.onclick=()=>{if(mode==='clip')start();else showClip()};panel.append(modeButton);
-  mode='clip';setTimeout(showClip,0);
- }else if(typeof customElements!=='undefined')setTimeout(start,0);
- else status.textContent='Idle viewer requires a browser.';
- return panel;
+ // Start only once attached, and only in browsers with actual DOM custom elements.
+ if(typeof customElements!=='undefined'){setTimeout(()=>{if(panel.isConnected)start()},0)}else status.textContent='Idle viewer requires a browser.';
+ panel.stopModel=stop;return panel;
 }
 export {idleSequence,modelCatalog};
 export function createObjectModelPanel(name,id,poster,kind='objects'){

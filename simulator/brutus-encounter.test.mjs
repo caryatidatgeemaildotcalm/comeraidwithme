@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import {create,step,command} from './engine.mjs';
+import {createKit} from './player-kit.mjs';
+import {stompFootprint,stepBrutusArena} from './brutus-encounter.mjs';
+
+const state=create(42,undefined,[],null,{encounter:'brutus',kit:createKit(null,'brutus')});
+const {boss,player,brutus}=state;
+Object.assign(player,{x:boss.x-1,y:boss.y+1});
+command(state,{type:'attack'});
+step(state);
+assert(boss.engaged);
+state.attack=false;
+const hits=[];
+function next(){
+ state.tick++;
+ const events={sounds:[]};
+ stepBrutusArena(state,events,()=>.1,(hit,message)=>hits.push({hit,message}));
+ return events;
+}
+brutus.rotation=2;
+brutus.nextSpecial='stomp';
+boss.next=state.tick;
+next();
+assert.equal(brutus.active.kind,'stomp');
+const aimed=stompFootprint(boss,brutus.active.aim);
+assert.equal(aimed.outer.length,3);
+for(let i=0;i<4;i++)next();
+assert.match(hits.at(-1).message,/stomp/);
+Object.assign(player,{x:boss.x+1,y:boss.y+1});
+for(let i=0;i<16;i++)next();
+assert.equal(hits.filter(result=>result.message.includes('stomp')).length,1);
+assert.equal(stompFootprint(boss,[-1,-1]).outer.length,5);
+brutus.active=null;
+brutus.rotation=2;
+brutus.nextSpecial='charge';
+boss.next=state.tick;
+Object.assign(player,{x:boss.x-1,y:boss.y+1});
+next();
+assert.equal(brutus.active.kind,'charge');
+for(let i=0;i<4;i++)next();
+assert.match(hits.at(-1).message,/charge/);
+console.log('PASS: Brutus attack rotation, locked charge lane, directional stomp and center safe tile.');

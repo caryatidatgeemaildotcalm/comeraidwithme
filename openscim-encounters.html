@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenScim encounters | Come Raid With Me</title>
+<style>
+  body { margin: 2rem auto; padding: 0 1rem; max-width: 38rem; background: #161a20; color: #eef1f5; font: 1rem/1.6 system-ui, sans-serif; }
+  a { color: #b7d8ff; }
+</style>
+<main>
+  <nav><a href="/scim/">Scim lobby</a> · <a href="/">Come Raid With Me</a></nav>
+  <h1>OpenScim encounters</h1>
+  <p id="setup" hidden>The local OpenScim build is missing. Run <code>node prepare-openscim.mjs</code> from the Come Raid With Me folder, then reload.</p>
+  <p>Choose these fights from the boss statues or encounter picker in the Scim lobby.</p>
+  <p>Encounter implementations from <a href="https://github.com/realkadera/OpenScim">OpenScim</a>.</p>
+</main>
+<script>document.querySelector('#setup').hidden = !location.pathname.startsWith('/openscim-runtime/');</script>
+</html>

@@ -1,0 +1,2 @@
+v0.2.3 experimental WebGPU preview
+Start Launch-ComeRaidWithMe.bat. Open /simulator/ for automatic WebGPU; /simulator/?webgl for the validated legacy renderer. Initialization failure switches to WebGL; runtime GPU errors reload in WebGL and reset the encounter. Three.js r163 experimental WebGPU renderer is bundled locally. CPU render submission is not GPU execution time. Combat and assets unchanged; lighting adjusted. Browser GPU rendering not validated in build environment.
